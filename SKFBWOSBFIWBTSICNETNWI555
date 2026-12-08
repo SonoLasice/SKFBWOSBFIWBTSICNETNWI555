@@ -1,1 +1,813 @@
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Debris = game:GetService("Debris")
 
+local lp = Players.LocalPlayer
+local playerGui = lp:WaitForChild("PlayerGui")
+
+local oldGui = playerGui:FindFirstChild("GlacierRealmStormGui")
+if oldGui then
+	oldGui:Destroy()
+end
+
+local sg = Instance.new("ScreenGui")
+sg.Name = "GlacierRealmStormGui"
+sg.ResetOnSpawn = false
+sg.DisplayOrder = 999
+sg.Parent = playerGui
+
+local frame = Instance.new("Frame")
+frame.Name = "MainFrame"
+frame.Size = UDim2.new(0, 186, 0, 88)
+frame.Position = UDim2.new(0.68, 0, 0.32, 0)
+frame.BackgroundColor3 = Color3.fromRGB(9, 17, 29)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Parent = sg
+
+local fCorner = Instance.new("UICorner")
+fCorner.CornerRadius = UDim.new(0, 12)
+fCorner.Parent = frame
+
+local fStroke = Instance.new("UIStroke")
+fStroke.Color = Color3.fromRGB(115, 235, 255)
+fStroke.Thickness = 2
+fStroke.Parent = frame
+
+local dragBar = Instance.new("TextLabel")
+dragBar.Name = "DragBar"
+dragBar.Size = UDim2.new(1, 0, 0, 22)
+dragBar.BackgroundColor3 = Color3.fromRGB(16, 33, 52)
+dragBar.TextColor3 = Color3.fromRGB(205, 242, 255)
+dragBar.Text = "❄ GLACIER STORM REALM (Kéo)"
+dragBar.Font = Enum.Font.GothamBold
+dragBar.TextSize = 11
+dragBar.BorderSizePixel = 0
+dragBar.Active = true
+dragBar.Parent = frame
+
+local mainBtn = Instance.new("TextButton")
+mainBtn.Name = "ToggleRealmBtn"
+mainBtn.Size = UDim2.new(0.64, -8, 0, 54)
+mainBtn.Position = UDim2.new(0, 6, 0, 28)
+mainBtn.BackgroundColor3 = Color3.fromRGB(16, 48, 74)
+mainBtn.TextColor3 = Color3.fromRGB(155, 246, 255)
+mainBtn.Text = "❄ VÀO BĂNG GIỚI"
+mainBtn.Font = Enum.Font.GothamBold
+mainBtn.TextSize = 13
+mainBtn.BorderSizePixel = 0
+mainBtn.AutoButtonColor = false
+mainBtn.Active = true
+mainBtn.Parent = frame
+
+local mCorner = Instance.new("UICorner")
+mCorner.CornerRadius = UDim.new(0, 9)
+mCorner.Parent = mainBtn
+
+local lockBtn = Instance.new("TextButton")
+lockBtn.Name = "AntiPullBtn"
+lockBtn.Size = UDim2.new(0.36, -6, 0, 54)
+lockBtn.Position = UDim2.new(0.64, 2, 0, 28)
+lockBtn.BackgroundColor3 = Color3.fromRGB(26, 94, 84)
+lockBtn.TextColor3 = Color3.fromRGB(170, 255, 228)
+lockBtn.Text = "Chống Kéo\nBẬT"
+lockBtn.Font = Enum.Font.GothamBold
+lockBtn.TextSize = 11
+lockBtn.BorderSizePixel = 0
+lockBtn.AutoButtonColor = false
+lockBtn.Active = true
+lockBtn.Parent = frame
+
+local lCorner = Instance.new("UICorner")
+lCorner.CornerRadius = UDim.new(0, 9)
+lCorner.Parent = lockBtn
+
+local dragging = false
+local dragStart = nil
+local startPos = nil
+
+dragBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+		local delta = input.Position - dragStart
+		frame.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
+	end
+end)
+local REALM_OFFSET = Vector3.new(0, -145, 0)
+local REALM_RADIUS_LIMIT = 115
+
+local inRealm = false
+local antiPullEnabled = true
+local savedReturnCF = nil
+local realmCenterPos = nil
+local lastSafeRealmCF = nil
+local realmModel = nil
+local cframeGuardConn = nil
+local internalTeleporting = false
+
+local visualEffects = {}
+local savedLighting = {}
+
+local function clearVisualEnvironment()
+	for _, eff in ipairs(visualEffects) do
+		if eff and eff.Parent then
+			eff:Destroy()
+		end
+	end
+	table.clear(visualEffects)
+
+	pcall(function()
+		if savedLighting.Brightness ~= nil then Lighting.Brightness = savedLighting.Brightness end
+		if savedLighting.Ambient ~= nil then Lighting.Ambient = savedLighting.Ambient end
+		if savedLighting.OutdoorAmbient ~= nil then Lighting.OutdoorAmbient = savedLighting.OutdoorAmbient end
+		if savedLighting.ClockTime ~= nil then Lighting.ClockTime = savedLighting.ClockTime end
+	end)
+end
+
+local function applyRealisticGlacierLighting()
+	clearVisualEnvironment()
+	pcall(function()
+		savedLighting.Brightness = Lighting.Brightness
+		savedLighting.Ambient = Lighting.Ambient
+		savedLighting.OutdoorAmbient = Lighting.OutdoorAmbient
+		savedLighting.ClockTime = Lighting.ClockTime
+
+		Lighting.ClockTime = 1.6
+		Lighting.Brightness = 2.3
+		Lighting.Ambient = Color3.fromRGB(125, 188, 238)
+		Lighting.OutdoorAmbient = Color3.fromRGB(148, 212, 252)
+	end)
+
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "GlacierStormColor"
+	cc.TintColor = Color3.fromRGB(200, 240, 255)
+	cc.Saturation = 0.16
+	cc.Contrast = 0.15
+	cc.Parent = Lighting
+	table.insert(visualEffects, cc)
+
+	local atm = Instance.new("Atmosphere")
+	atm.Name = "GlacierStormFog"
+	atm.Density = 0.4
+	atm.Offset = 0.16
+	atm.Color = Color3.fromRGB(182, 232, 255)
+	atm.Decay = Color3.fromRGB(92, 156, 218)
+	atm.Glare = 0.36
+	atm.Haze = 2.1
+	atm.Parent = Lighting
+	table.insert(visualEffects, atm)
+
+	local bloom = Instance.new("BloomEffect")
+	bloom.Name = "GlacierStormBloom"
+	bloom.Intensity = 0.5
+	bloom.Size = 26
+	bloom.Threshold = 1.1
+	bloom.Parent = Lighting
+	table.insert(visualEffects, bloom)
+end
+
+local function disconnectGuard()
+	if cframeGuardConn then
+		cframeGuardConn:Disconnect()
+		cframeGuardConn = nil
+	end
+end
+
+local function destroyRealm()
+	disconnectGuard()
+	if realmModel and realmModel.Parent then
+		realmModel:Destroy()
+	end
+	realmModel = nil
+	realmCenterPos = nil
+	lastSafeRealmCF = nil
+end
+
+local function resetMomentum(hrp)
+	pcall(function()
+		hrp.Velocity = Vector3.zero
+		hrp.RotVelocity = Vector3.zero
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.AssemblyAngularVelocity = Vector3.zero
+	end)
+end
+
+local function attachAntiPullGuard(hrp)
+	disconnectGuard()
+	cframeGuardConn = hrp:GetPropertyChangedSignal("CFrame"):Connect(function()
+		if not inRealm or not antiPullEnabled or internalTeleporting or not realmCenterPos then
+			return
+		end
+
+		local dist = (hrp.Position - realmCenterPos).Magnitude
+		if dist > REALM_RADIUS_LIMIT then
+			internalTeleporting = true
+			local fallbackCF = lastSafeRealmCF or CFrame.new(realmCenterPos + Vector3.new(0, 4.5, 0))
+			pcall(function()
+				hrp.CFrame = fallbackCF
+			end)
+			resetMomentum(hrp)
+			task.defer(function()
+				internalTeleporting = false
+			end)
+		else
+			lastSafeRealmCF = hrp.CFrame
+		end
+	end)
+end
+local function spawnWarpWave(pos)
+	local wave = Instance.new("Part")
+	wave.Name = "GlacierWarpWave"
+	wave.Anchored = true
+	wave.CanCollide = false
+	wave.CanTouch = false
+	wave.CanQuery = false
+	wave.Material = Enum.Material.Neon
+	wave.Color = Color3.fromRGB(135, 242, 255)
+	wave.Transparency = 0.15
+	wave.Size = Vector3.new(1.5, 0.25, 1.5)
+	wave.CFrame = CFrame.new(pos - Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	wave.Parent = workspace
+
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Cylinder
+	mesh.Parent = wave
+
+	TweenService:Create(
+		wave,
+		TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{
+			Size = Vector3.new(0.2, 22, 22),
+			Transparency = 1
+		}
+	):Play()
+
+	Debris:AddItem(wave, 0.4)
+end
+
+local function makePart(parent, name, size, cframe, material, color, transparency, reflectance, canCollide)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cframe
+	p.Anchored = true
+	p.CanCollide = (canCollide ~= false)
+	p.Material = material
+	p.Color = color
+	p.Transparency = transparency or 0
+	p.Reflectance = reflectance or 0
+	p.Parent = parent
+	return p
+end
+
+local function buildCurvingWindRibbons(model, centerPos)
+	local ribbonFolder = Instance.new("Folder")
+	ribbonFolder.Name = "CurvingWindRibbons"
+	ribbonFolder.Parent = model
+
+	local ribbonConfigs = {
+		{ y = 6, z = -12, amp = 14, freq = 0.08, width = 2.4 },
+		{ y = 11, z = 6, amp = 18, freq = 0.075, width = 3.2 },
+		{ y = 17, z = -22, amp = 22, freq = 0.065, width = 3.8 },
+		{ y = 23, z = 14, amp = 20, freq = 0.07, width = 3.0 },
+		{ y = 4.5, z = 2, amp = 12, freq = 0.09, width = 1.9 },
+		{ y = 29, z = -4, amp = 26, freq = 0.06, width = 4.2 }
+	}
+
+	for idx, cfg in ipairs(ribbonConfigs) do
+		local host = makePart(
+			ribbonFolder,
+			"WindRibbonHost_" .. tostring(idx),
+			Vector3.new(2, 2, 2),
+			CFrame.new(centerPos + Vector3.new(0, cfg.y, cfg.z)),
+			Enum.Material.SmoothPlastic,
+			Color3.new(1, 1, 1),
+			1,
+			0,
+			false
+		)
+
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(-68, math.sin(-68 * cfg.freq) * 3.5, math.cos(-68 * cfg.freq) * cfg.amp)
+		a0.Parent = host
+
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(-22, math.sin(-22 * cfg.freq) * 4.2, math.cos(-22 * cfg.freq) * (cfg.amp * 0.85))
+		a1.Parent = host
+
+		local a2 = Instance.new("Attachment")
+		a2.Position = Vector3.new(24, math.sin(24 * cfg.freq) * 4.5, math.cos(24 * cfg.freq) * (cfg.amp * 1.1))
+		a2.Parent = host
+
+		local a3 = Instance.new("Attachment")
+		a3.Position = Vector3.new(70, math.sin(70 * cfg.freq) * 3.8, math.cos(70 * cfg.freq) * (cfg.amp * 0.9))
+		a3.Parent = host
+
+		local beam = Instance.new("Beam")
+		beam.Name = "CurvingGustBeam_" .. tostring(idx)
+		beam.Attachment0 = a0
+		beam.Attachment1 = a1
+		beam.Width0 = cfg.width * 0.65
+		beam.Width1 = cfg.width * 1.15
+		beam.CurveSize0 = cfg.amp * 0.55
+		beam.CurveSize1 = -cfg.amp * 0.45
+		beam.Segments = 24
+		beam.FaceCamera = true
+		beam.LightEmission = 0.45
+		beam.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(185, 240, 255)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 252, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(145, 225, 255))
+		})
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.25, 0.58),
+			NumberSequenceKeypoint.new(0.75, 0.52),
+			NumberSequenceKeypoint.new(1, 1)
+		})
+		beam.TextureLength = 18
+		beam.TextureSpeed = 2.6 + (idx * 0.35)
+		beam.Parent = host
+
+		local beam2 = Instance.new("Beam")
+		beam2.Name = "CurvingGustBeamExt_" .. tostring(idx)
+		beam2.Attachment0 = a2
+		beam2.Attachment1 = a3
+		beam2.Width0 = cfg.width * 1.1
+		beam2.Width1 = cfg.width * 0.6
+		beam2.CurveSize0 = -cfg.amp * 0.5
+		beam2.CurveSize1 = cfg.amp * 0.45
+		beam2.Segments = 24
+		beam2.FaceCamera = true
+		beam2.LightEmission = 0.45
+		beam2.Color = beam.Color
+		beam2.Transparency = beam.Transparency
+		beam2.TextureLength = 18
+		beam2.TextureSpeed = 2.6 + (idx * 0.35)
+		beam2.Parent = host
+	end
+end
+local function buildGlacierRealm(centerPos)
+	destroyRealm()
+
+	local model = Instance.new("Model")
+	model.Name = "GlacierRealmStormWorld"
+
+	makePart(
+		model,
+		"DeepAbyssGlacier",
+		Vector3.new(220, 10, 220),
+		CFrame.new(centerPos - Vector3.new(0, 8.5, 0)),
+		Enum.Material.Slate,
+		Color3.fromRGB(22, 54, 88),
+		0,
+		0.05,
+		true
+	)
+
+	for v = 1, 14 do
+		local ang = math.rad(v * 25.7)
+		local r = 16 + (v % 5) * 14
+		makePart(
+			model,
+			"SubIceVein_" .. tostring(v),
+			Vector3.new(18 + (v % 4) * 6, 1.8, 2.2),
+			CFrame.new(centerPos + Vector3.new(math.cos(ang) * r, -2.6, math.sin(ang) * r))
+				* CFrame.Angles(0, ang + 0.6, math.rad((v % 2 == 0) and 4 or -4)),
+			Enum.Material.Ice,
+			Color3.fromRGB(70, 175, 235),
+			0.25,
+			0.2,
+			false
+		)
+	end
+
+	local mainIce = makePart(
+		model,
+		"CrystalFrozenLake",
+		Vector3.new(205, 1.6, 205),
+		CFrame.new(centerPos - Vector3.new(0, 0.8, 0)),
+		Enum.Material.Ice,
+		Color3.fromRGB(132, 214, 250),
+		0.24,
+		0.34,
+		true
+	)
+	mainIce.CustomPhysicalProperties = PhysicalProperties.new(0.92, 0.13, 0.1, 1, 1)
+
+	makePart(
+		model,
+		"SnowPlatformOuter",
+		Vector3.new(34, 0.6, 34),
+		CFrame.new(centerPos + Vector3.new(0, 0.25, 0)),
+		Enum.Material.Snow,
+		Color3.fromRGB(228, 244, 255),
+		0,
+		0,
+		true
+	)
+	makePart(
+		model,
+		"SnowPlatformInner",
+		Vector3.new(22, 0.5, 22),
+		CFrame.new(centerPos + Vector3.new(0, 0.65, 0)),
+		Enum.Material.Snow,
+		Color3.fromRGB(240, 250, 255),
+		0,
+		0,
+		true
+	)
+
+	local runeRing = makePart(
+		model,
+		"SanctuaryRuneRing",
+		Vector3.new(0.18, 17, 17),
+		CFrame.new(centerPos + Vector3.new(0, 0.92, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Enum.Material.Neon,
+		Color3.fromRGB(125, 242, 255),
+		0.36,
+		0,
+		false
+	)
+	local rMesh = Instance.new("SpecialMesh")
+	rMesh.MeshType = Enum.MeshType.Cylinder
+	rMesh.Parent = runeRing
+
+	for d = 1, 16 do
+		local deg = d * 22.5
+		local rad = math.rad(deg)
+		local dist = 26 + (d % 4) * 13
+		local sx = centerPos.X + math.cos(rad) * dist
+		local sz = centerPos.Z + math.sin(rad) * dist
+
+		makePart(
+			model,
+			"SnowDrift_" .. tostring(d),
+			Vector3.new(12 + (d % 3) * 4, 1.4, 8 + (d % 2) * 4),
+			CFrame.new(sx, centerPos.Y + 0.45, sz) * CFrame.Angles(0, rad + 0.4, math.rad(3)),
+			Enum.Material.Snow,
+			Color3.fromRGB(234, 248, 255),
+			0,
+			0,
+			true
+		)
+
+		if d % 2 == 0 then
+			local spikeH = 6 + (d % 4) * 3
+			makePart(
+				model,
+				"FrostSpike_" .. tostring(d),
+				Vector3.new(2.2, spikeH, 2.2),
+				CFrame.new(sx + 2.5, centerPos.Y + (spikeH * 0.35), sz - 2)
+					* CFrame.Angles(math.rad(24), rad, math.rad(-18)),
+				Enum.Material.Glass,
+				Color3.fromRGB(145, 226, 255),
+				0.2,
+				0.25,
+				true
+			)
+		end
+	end
+	local archCenter = centerPos + Vector3.new(0, 0, -38)
+	makePart(
+		model,
+		"ArchPillarLeft",
+		Vector3.new(9, 42, 11),
+		CFrame.new(archCenter + Vector3.new(-16, 19, 0)) * CFrame.Angles(0, math.rad(12), math.rad(-15)),
+		Enum.Material.Ice,
+		Color3.fromRGB(108, 202, 248),
+		0.15,
+		0.25,
+		true
+	)
+	makePart(
+		model,
+		"ArchPillarRight",
+		Vector3.new(9, 42, 11),
+		CFrame.new(archCenter + Vector3.new(16, 19, 0)) * CFrame.Angles(0, math.rad(-12), math.rad(15)),
+		Enum.Material.Ice,
+		Color3.fromRGB(108, 202, 248),
+		0.15,
+		0.25,
+		true
+	)
+	makePart(
+		model,
+		"ArchCrownSnow",
+		Vector3.new(33, 7, 10),
+		CFrame.new(archCenter + Vector3.new(0, 38, 0)) * CFrame.Angles(math.rad(6), 0, 0),
+		Enum.Material.Snow,
+		Color3.fromRGB(236, 249, 255),
+		0,
+		0.05,
+		true
+	)
+
+	for i = 1, 12 do
+		local deg = (i - 1) * 30
+		local rad = math.rad(deg)
+		local dist = (i % 2 == 0) and 72 or 86
+		local px = centerPos.X + math.cos(rad) * dist
+		local pz = centerPos.Z + math.sin(rad) * dist
+		local height = 42 + (i % 4) * 15
+		local width = 22 + (i % 3) * 6
+
+		local peak = makePart(
+			model,
+			"GlacierPeak_" .. tostring(i),
+			Vector3.new(width, height, width),
+			CFrame.new(px, centerPos.Y + (height * 0.42), pz)
+				* CFrame.Angles(math.rad((i % 2 == 0) and 10 or -10), rad, math.rad((i % 3 == 0) and 12 or -12)),
+			Enum.Material.Ice,
+			Color3.fromRGB(96, 190, 242),
+			0.14,
+			0.24,
+			true
+		)
+
+		makePart(
+			model,
+			"SnowCap_" .. tostring(i),
+			Vector3.new(width * 0.88, height * 0.48, width * 0.88),
+			CFrame.new(px, centerPos.Y + (height * 0.68), pz)
+				* CFrame.Angles(math.rad((i % 2 == 0) and 10 or -10), rad + 0.3, math.rad((i % 3 == 0) and 12 or -12)),
+			Enum.Material.Snow,
+			Color3.fromRGB(238, 249, 255),
+			0,
+			0,
+			true
+		)
+
+		if i % 3 == 0 then
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(100, 228, 255)
+			light.Range = 58
+			light.Brightness = 2.0
+			light.Parent = peak
+		end
+	end
+
+	local auroraColors = {
+		Color3.fromRGB(85, 255, 212),
+		Color3.fromRGB(110, 215, 255),
+		Color3.fromRGB(170, 150, 255)
+	}
+	for a = 1, 3 do
+		local ribbon = makePart(
+			model,
+			"AuroraRibbon_" .. tostring(a),
+			Vector3.new(160, 0.55, 15),
+			CFrame.new(centerPos + Vector3.new((a - 2) * 28, 72 + a * 6, -15 + a * 12))
+				* CFrame.Angles(math.rad(14), math.rad(a * 22), math.rad(-8)),
+			Enum.Material.Neon,
+			auroraColors[a],
+			0.56,
+			0,
+			false
+		)
+		local rLight = Instance.new("PointLight")
+		rLight.Color = auroraColors[a]
+		rLight.Range = 64
+		rLight.Brightness = 1.15
+		rLight.Parent = ribbon
+	end
+
+	buildCurvingWindRibbons(model, centerPos)
+
+	local denseSnowPart = makePart(
+		model,
+		"DenseSnowEmitter",
+		Vector3.new(190, 1, 190),
+		CFrame.new(centerPos + Vector3.new(-22, 58, -10)),
+		Enum.Material.SmoothPlastic,
+		Color3.new(1, 1, 1),
+		1,
+		0,
+		false
+	)
+
+	local denseSnow = Instance.new("ParticleEmitter")
+	denseSnow.Name = "DenseBlizzardFlakes"
+	denseSnow.Color = ColorSequence.new(Color3.fromRGB(244, 253, 255))
+	denseSnow.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.2),
+		NumberSequenceKeypoint.new(0.5, 0.32),
+		NumberSequenceKeypoint.new(1, 0.16)
+	})
+	denseSnow.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.05),
+		NumberSequenceKeypoint.new(0.85, 0.2),
+		NumberSequenceKeypoint.new(1, 0.85)
+	})
+	denseSnow.Lifetime = NumberRange.new(4.2, 6.6)
+	denseSnow.Rate = 260
+	denseSnow.Speed = NumberRange.new(10, 17)
+	denseSnow.Acceleration = Vector3.new(9.5, -2.0, 4.0)
+	denseSnow.RotSpeed = NumberRange.new(-110, 110)
+	denseSnow.SpreadAngle = Vector2.new(25, 25)
+	denseSnow.EmissionDirection = Enum.NormalId.Bottom
+	denseSnow.Parent = denseSnowPart
+
+	local bigFlakes = Instance.new("ParticleEmitter")
+	bigFlakes.Name = "ForegroundBigSnowflakes"
+	bigFlakes.Color = ColorSequence.new(Color3.fromRGB(250, 254, 255))
+	bigFlakes.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.42),
+		NumberSequenceKeypoint.new(0.5, 0.68),
+		NumberSequenceKeypoint.new(1, 0.35)
+	})
+	bigFlakes.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.12),
+		NumberSequenceKeypoint.new(0.75, 0.28),
+		NumberSequenceKeypoint.new(1, 0.9)
+	})
+	bigFlakes.Lifetime = NumberRange.new(4.5, 7.0)
+	bigFlakes.Rate = 110
+	bigFlakes.Speed = NumberRange.new(8, 14)
+	bigFlakes.Acceleration = Vector3.new(8.5, -1.6, 5.5)
+	bigFlakes.RotSpeed = NumberRange.new(-75, 75)
+	bigFlakes.SpreadAngle = Vector2.new(28, 28)
+	bigFlakes.EmissionDirection = Enum.NormalId.Bottom
+	bigFlakes.Parent = denseSnowPart
+
+	local swirlWindPart = makePart(
+		model,
+		"SwirlingWindField",
+		Vector3.new(170, 28, 170),
+		CFrame.new(centerPos + Vector3.new(-28, 15, -12)),
+		Enum.Material.SmoothPlastic,
+		Color3.new(1, 1, 1),
+		1,
+		0,
+		false
+	)
+
+	local swirlGusts = Instance.new("ParticleEmitter")
+	swirlGusts.Name = "SwirlingWindGusts"
+	swirlGusts.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(190, 242, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(240, 252, 255))
+	})
+	swirlGusts.LightEmission = 0.4
+	swirlGusts.Orientation = Enum.ParticleOrientation.VelocityParallel
+	swirlGusts.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.1),
+		NumberSequenceKeypoint.new(0.5, 0.26),
+		NumberSequenceKeypoint.new(1, 0.06)
+	})
+	swirlGusts.Squash = NumberSequence.new(-2.8)
+	swirlGusts.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 0.48),
+		NumberSequenceKeypoint.new(0.75, 0.48),
+		NumberSequenceKeypoint.new(1, 1)
+	})
+	swirlGusts.Lifetime = NumberRange.new(1.5, 2.5)
+	swirlGusts.Rate = 75
+	swirlGusts.Speed = NumberRange.new(38, 56)
+	swirlGusts.Acceleration = Vector3.new(10, 2.5, 9)
+	swirlGusts.SpreadAngle = Vector2.new(18, 14)
+	swirlGusts.EmissionDirection = Enum.NormalId.Right
+	swirlGusts.Parent = swirlWindPart
+
+	local groundDriftPart = makePart(
+		model,
+		"GroundSnowSwirlEmitter",
+		Vector3.new(155, 2.5, 155),
+		CFrame.new(centerPos + Vector3.new(0, 1.8, 0)),
+		Enum.Material.SmoothPlastic,
+		Color3.new(1, 1, 1),
+		1,
+		0,
+		false
+	)
+
+	local groundSwirl = Instance.new("ParticleEmitter")
+	groundSwirl.Name = "GroundSwirlSnow"
+	groundSwirl.Color = ColorSequence.new(Color3.fromRGB(228, 246, 255))
+	groundSwirl.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1.0),
+		NumberSequenceKeypoint.new(0.5, 3.0),
+		NumberSequenceKeypoint.new(1, 4.4)
+	})
+	groundSwirl.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.9),
+		NumberSequenceKeypoint.new(0.45, 0.72),
+		NumberSequenceKeypoint.new(1, 1)
+	})
+	groundSwirl.Lifetime = NumberRange.new(2.4, 4.0)
+	groundSwirl.Rate = 85
+	groundSwirl.Speed = NumberRange.new(16, 26)
+	groundSwirl.Acceleration = Vector3.new(7, 1.2, 6.5)
+	groundSwirl.SpreadAngle = Vector2.new(16, 12)
+	groundSwirl.EmissionDirection = Enum.NormalId.Right
+	groundSwirl.Parent = groundDriftPart
+
+	model.Parent = workspace
+	realmModel = model
+	realmCenterPos = centerPos
+
+	return centerPos + Vector3.new(0, 4.4, 0)
+end
+local function toggleGlacierRealm()
+	local char = lp.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum or hum.Health <= 0 then
+		return
+	end
+
+	if not inRealm then
+		savedReturnCF = hrp.CFrame
+		local origin = savedReturnCF.Position + REALM_OFFSET
+		local spawnPos = buildGlacierRealm(origin)
+
+		inRealm = true
+		applyRealisticGlacierLighting()
+
+		internalTeleporting = true
+		local targetRealmCF = CFrame.new(spawnPos, spawnPos + savedReturnCF.LookVector)
+		lastSafeRealmCF = targetRealmCF
+		pcall(function()
+			hrp.CFrame = targetRealmCF
+		end)
+		resetMomentum(hrp)
+		task.defer(function()
+			internalTeleporting = false
+		end)
+
+		attachAntiPullGuard(hrp)
+		spawnWarpWave(spawnPos)
+
+		mainBtn.Text = "↩ VỀ MAP GỐC"
+		mainBtn.TextColor3 = Color3.fromRGB(255, 232, 135)
+		mainBtn.BackgroundColor3 = Color3.fromRGB(64, 46, 22)
+		fStroke.Color = Color3.fromRGB(255, 195, 75)
+	else
+		local returnCF = savedReturnCF
+		inRealm = false
+		clearVisualEnvironment()
+		destroyRealm()
+
+		if returnCF then
+			local returnPos = returnCF.Position + Vector3.new(0, 1.5, 0)
+			pcall(function()
+				hrp.CFrame = CFrame.new(returnPos, returnPos + returnCF.LookVector)
+			end)
+			resetMomentum(hrp)
+			spawnWarpWave(returnPos)
+		end
+
+		mainBtn.Text = "❄ VÀO BĂNG GIỚI"
+		mainBtn.TextColor3 = Color3.fromRGB(155, 246, 255)
+		mainBtn.BackgroundColor3 = Color3.fromRGB(16, 48, 74)
+		fStroke.Color = Color3.fromRGB(115, 235, 255)
+	end
+end
+
+mainBtn.MouseButton1Click:Connect(function()
+	toggleGlacierRealm()
+end)
+
+lockBtn.MouseButton1Click:Connect(function()
+	antiPullEnabled = not antiPullEnabled
+	if antiPullEnabled then
+		lockBtn.Text = "Chống Kéo\nBẬT"
+		lockBtn.BackgroundColor3 = Color3.fromRGB(26, 94, 84)
+		lockBtn.TextColor3 = Color3.fromRGB(170, 255, 228)
+	else
+		lockBtn.Text = "Chống Kéo\nTẮT"
+		lockBtn.BackgroundColor3 = Color3.fromRGB(70, 55, 65)
+		lockBtn.TextColor3 = Color3.fromRGB(210, 200, 210)
+	end
+end)
+
+lp.CharacterAdded:Connect(function()
+	inRealm = false
+	clearVisualEnvironment()
+	destroyRealm()
+	mainBtn.Text = "❄ VÀO BĂNG GIỚI"
+	mainBtn.TextColor3 = Color3.fromRGB(155, 246, 255)
+	mainBtn.BackgroundColor3 = Color3.fromRGB(16, 48, 74)
+	fStroke.Color = Color3.fromRGB(115, 235, 255)
+end)
