@@ -8,24 +8,73 @@ local Debris = game:GetService("Debris")
 local lp = Players.LocalPlayer
 local playerGui = lp:WaitForChild("PlayerGui")
 
-local oldGui = playerGui:FindFirstChild("GlacierSanctuary8PartGui")
+local oldGui = playerGui:FindFirstChild("GlacierSanctuaryV2Gui")
 if oldGui then
 	oldGui:Destroy()
 end
 
 local sg = Instance.new("ScreenGui")
-sg.Name = "GlacierSanctuary8PartGui"
+sg.Name = "GlacierSanctuaryV2Gui"
 sg.ResetOnSpawn = false
 sg.DisplayOrder = 999
 sg.Parent = playerGui
 
+-- Màn hình khép mắt / trắng lóa chuyển cảnh
+local eyelidTop = Instance.new("Frame")
+eyelidTop.Name = "EyelidTop"
+eyelidTop.Size = UDim2.new(1.1, 0, 0, 0)
+eyelidTop.Position = UDim2.new(-0.05, 0, 0, 0)
+eyelidTop.BackgroundColor3 = Color3.fromRGB(4, 7, 14)
+eyelidTop.BorderSizePixel = 0
+eyelidTop.ZIndex = 50
+eyelidTop.Parent = sg
+
+local eyelidBottom = Instance.new("Frame")
+eyelidBottom.Name = "EyelidBottom"
+eyelidBottom.Size = UDim2.new(1.1, 0, 0, 0)
+eyelidBottom.Position = UDim2.new(-0.05, 0, 1, 0)
+eyelidBottom.AnchorPoint = Vector2.new(0, 1)
+eyelidBottom.BackgroundColor3 = Color3.fromRGB(4, 7, 14)
+eyelidBottom.BorderSizePixel = 0
+eyelidBottom.ZIndex = 50
+eyelidBottom.Parent = sg
+
+local whiteFlash = Instance.new("Frame")
+whiteFlash.Name = "WhiteReturnFlash"
+whiteFlash.Size = UDim2.new(1.2, 0, 1.2, 0)
+whiteFlash.Position = UDim2.new(-0.1, 0, -0.1, 0)
+whiteFlash.BackgroundColor3 = Color3.fromRGB(248, 253, 255)
+whiteFlash.BackgroundTransparency = 1
+whiteFlash.BorderSizePixel = 0
+whiteFlash.ZIndex = 55
+whiteFlash.Parent = sg
+
+-- Dòng chữ băng giá nguệch ngoạc khi được Ngài ban phước lành
+local blessingLabel = Instance.new("TextLabel")
+blessingLabel.Name = "FrozenBlessingText"
+blessingLabel.Size = UDim2.new(0.86, 0, 0.16, 0)
+blessingLabel.Position = UDim2.new(0.07, 0, 0.22, 0)
+blessingLabel.BackgroundTransparency = 1
+blessingLabel.Text = ""
+blessingLabel.TextColor3 = Color3.fromRGB(165, 246, 255)
+blessingLabel.TextStrokeColor3 = Color3.fromRGB(18, 65, 115)
+blessingLabel.TextStrokeTransparency = 0.1
+blessingLabel.Font = Enum.Font.Cartoon
+blessingLabel.TextScaled = true
+blessingLabel.Rotation = -2
+blessingLabel.Visible = false
+blessingLabel.ZIndex = 40
+blessingLabel.Parent = sg
+
+-- Khung điều khiển kéo thả được trên Mobile & PC
 local frame = Instance.new("Frame")
-frame.Name = "SanctuaryControlFrame"
-frame.Size = UDim2.new(0, 192, 0, 92)
-frame.Position = UDim2.new(0.66, 0, 0.30, 0)
+frame.Name = "SanctuaryV2Frame"
+frame.Size = UDim2.new(0, 196, 0, 94)
+frame.Position = UDim2.new(0.65, 0, 0.30, 0)
 frame.BackgroundColor3 = Color3.fromRGB(9, 17, 30)
 frame.BorderSizePixel = 0
 frame.Active = true
+frame.ZIndex = 10
 frame.Parent = sg
 
 local fCorner = Instance.new("UICorner")
@@ -38,7 +87,7 @@ fStroke.Thickness = 2
 fStroke.Parent = frame
 
 local dragBar = Instance.new("TextLabel")
-dragBar.Name = "DragHeader"
+dragBar.Name = "DragBar"
 dragBar.Size = UDim2.new(1, 0, 0, 24)
 dragBar.BackgroundColor3 = Color3.fromRGB(16, 34, 54)
 dragBar.TextColor3 = Color3.fromRGB(205, 242, 255)
@@ -47,11 +96,12 @@ dragBar.Font = Enum.Font.GothamBold
 dragBar.TextSize = 11
 dragBar.BorderSizePixel = 0
 dragBar.Active = true
+dragBar.ZIndex = 11
 dragBar.Parent = frame
 
 local mainBtn = Instance.new("TextButton")
-mainBtn.Name = "ToggleRealmButton"
-mainBtn.Size = UDim2.new(0.64, -8, 0, 56)
+mainBtn.Name = "MainRealmButton"
+mainBtn.Size = UDim2.new(0.64, -8, 0, 58)
 mainBtn.Position = UDim2.new(0, 6, 0, 30)
 mainBtn.BackgroundColor3 = Color3.fromRGB(16, 48, 74)
 mainBtn.TextColor3 = Color3.fromRGB(155, 246, 255)
@@ -61,15 +111,13 @@ mainBtn.TextSize = 13
 mainBtn.BorderSizePixel = 0
 mainBtn.AutoButtonColor = false
 mainBtn.Active = true
+mainBtn.ZIndex = 11
 mainBtn.Parent = frame
-
-local mCorner = Instance.new("UICorner")
-mCorner.CornerRadius = UDim.new(0, 9)
-mCorner.Parent = mainBtn
+Instance.new("UICorner", mainBtn).CornerRadius = UDim.new(0, 9)
 
 local lockBtn = Instance.new("TextButton")
 lockBtn.Name = "AntiPullButton"
-lockBtn.Size = UDim2.new(0.36, -6, 0, 56)
+lockBtn.Size = UDim2.new(0.36, -6, 0, 58)
 lockBtn.Position = UDim2.new(0.64, 2, 0, 30)
 lockBtn.BackgroundColor3 = Color3.fromRGB(26, 94, 84)
 lockBtn.TextColor3 = Color3.fromRGB(170, 255, 228)
@@ -79,11 +127,9 @@ lockBtn.TextSize = 11
 lockBtn.BorderSizePixel = 0
 lockBtn.AutoButtonColor = false
 lockBtn.Active = true
+lockBtn.ZIndex = 11
 lockBtn.Parent = frame
-
-local lCorner = Instance.new("UICorner")
-lCorner.CornerRadius = UDim.new(0, 9)
-lCorner.Parent = lockBtn
+Instance.new("UICorner", lockBtn).CornerRadius = UDim.new(0, 9)
 
 local dragging = false
 local dragStart = nil
@@ -116,16 +162,20 @@ UserInputService.InputEnded:Connect(function(input)
 end)
 
 local REALM_OFFSET = Vector3.new(0, -145, 0)
-local REALM_RADIUS_LIMIT = 280
+local REALM_RADIUS_LIMIT = 340
 
 local inRealm = false
+local transitioning = false
 local antiPullEnabled = true
+local hasSanctuaryBlessing = false
+
 local savedReturnCF = nil
 local realmCenterPos = nil
 local lastSafeRealmCF = nil
 local realmModel = nil
 local cframeGuardConn = nil
 local kneelConn = nil
+local slideConn = nil
 local internalTeleporting = false
 
 local visualEffects = {}
@@ -163,36 +213,36 @@ local function applyGlacierLighting()
 		savedLighting.OutdoorAmbient = Lighting.OutdoorAmbient
 		savedLighting.ClockTime = Lighting.ClockTime
 
-		Lighting.ClockTime = 2.0
-		Lighting.Brightness = 2.45
-		Lighting.Ambient = Color3.fromRGB(132, 195, 242)
-		Lighting.OutdoorAmbient = Color3.fromRGB(158, 218, 255)
+		Lighting.ClockTime = 1.9
+		Lighting.Brightness = 2.55
+		Lighting.Ambient = Color3.fromRGB(145, 205, 248)
+		Lighting.OutdoorAmbient = Color3.fromRGB(175, 228, 255)
 	end)
 
 	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Name = "GlacierSanctuaryColorGrade"
-	cc.TintColor = Color3.fromRGB(205, 242, 255)
-	cc.Saturation = 0.15
-	cc.Contrast = 0.14
+	cc.Name = "GlacierV2Color"
+	cc.TintColor = Color3.fromRGB(212, 245, 255)
+	cc.Saturation = 0.14
+	cc.Contrast = 0.12
 	cc.Parent = Lighting
 	table.insert(visualEffects, cc)
 
 	local atm = Instance.new("Atmosphere")
-	atm.Name = "GlacierSanctuaryAtmosphere"
-	atm.Density = 0.34
-	atm.Offset = 0.24
-	atm.Color = Color3.fromRGB(222, 242, 255)
-	atm.Decay = Color3.fromRGB(125, 180, 226)
-	atm.Glare = 0.35
-	atm.Haze = 2.5
+	atm.Name = "GlacierV2DenseMist"
+	atm.Density = 0.52
+	atm.Offset = 0.35
+	atm.Color = Color3.fromRGB(235, 248, 255)
+	atm.Decay = Color3.fromRGB(165, 212, 242)
+	atm.Glare = 0.45
+	atm.Haze = 3.6
 	atm.Parent = Lighting
 	table.insert(visualEffects, atm)
 
 	local bloom = Instance.new("BloomEffect")
-	bloom.Name = "GlacierSanctuaryBloom"
-	bloom.Intensity = 0.72
-	bloom.Size = 28
-	bloom.Threshold = 1.02
+	bloom.Name = "GlacierV2Bloom"
+	bloom.Intensity = 0.85
+	bloom.Size = 32
+	bloom.Threshold = 0.95
 	bloom.Parent = Lighting
 	table.insert(visualEffects, bloom)
 end
@@ -205,6 +255,10 @@ local function disconnectGuards()
 	if kneelConn then
 		kneelConn:Disconnect()
 		kneelConn = nil
+	end
+	if slideConn then
+		slideConn:Disconnect()
+		slideConn = nil
 	end
 end
 
@@ -240,7 +294,7 @@ local function attachAntiPullGuard(hrp)
 		local dist = (hrp.Position - realmCenterPos).Magnitude
 		if dist > REALM_RADIUS_LIMIT then
 			internalTeleporting = true
-			local fallbackCF = lastSafeRealmCF or CFrame.new(realmCenterPos + Vector3.new(0, 5, 130))
+			local fallbackCF = lastSafeRealmCF or CFrame.new(realmCenterPos + Vector3.new(0, 5, 165))
 			pcall(function()
 				hrp.CFrame = fallbackCF
 			end)
@@ -268,80 +322,264 @@ local function makePart(parent, name, size, cf, mat, col, trans, refl, collide)
 	p.Parent = parent
 	return p
 end
-local function buildGroundAndBridge(model, c)
-	-- Sân tuyết phía trước (nơi bước vào) & khu vực đền tượng phía sau được mở rộng lớn
-	makePart(
-		model,
-		"SouthArrivalSnowPlain",
-		Vector3.new(440, 5, 195),
-		CFrame.new(c + Vector3.new(0, -2.5, 178)),
-		Enum.Material.Snow,
-		Color3.fromRGB(234, 247, 255),
-		0,
-		0,
-		true
-	)
 
-	makePart(
-		model,
-		"NorthShrineSnowPlain",
-		Vector3.new(440, 5, 255),
-		CFrame.new(c + Vector3.new(0, -2.5, -124)),
-		Enum.Material.Snow,
-		Color3.fromRGB(236, 249, 255),
-		0,
-		0,
-		true
-	)
+-- Đóng băng từ chân lan lên đầu -> vỡ tan từng mảnh (anim, không giết nhân vật) -> khép mắt vào dimension trong 3.5s
+local function playFreezeShatterEnter(char, hrp, hum, onMidTeleport)
+	local savedPartProps = {}
+	local bodyParts = {}
 
-	-- Con sông bị đóng băng bên dưới cầu: ma sát rất thấp để nhân vật di chuyển trơn trượt
-	local riverIce = makePart(
+	for _, obj in ipairs(char:GetDescendants()) do
+		if obj:IsA("BasePart") then
+			savedPartProps[obj] = {
+				Color = obj.Color,
+				Material = obj.Material,
+				Transparency = obj.Transparency,
+				Reflectance = obj.Reflectance,
+				Anchored = obj.Anchored
+			}
+			if obj.Name ~= "HumanoidRootPart" then
+				table.insert(bodyParts, obj)
+			end
+		end
+	end
+
+	-- Sắp xếp bộ phận từ thấp lên cao (chân -> thân/tay -> đầu) để băng lan đúng thứ tự
+	table.sort(bodyParts, function(a, b)
+		return a.Position.Y < b.Position.Y
+	end)
+
+	pcall(function()
+		hum.PlatformStand = true
+		hrp.Anchored = true
+	end)
+
+	-- Giai đoạn 1 (0s -> 1.35s): Băng đóng lan dần từ chân lên đầu
+	local totalParts = math.max(#bodyParts, 1)
+	for idx, part in ipairs(bodyParts) do
+		local stepDelay = ((idx - 1) / totalParts) * 1.15
+		task.delay(stepDelay, function()
+			if part and part.Parent then
+				pcall(function()
+					part.Material = Enum.Material.Ice
+					part.Color = Color3.fromRGB(135, 224, 255)
+					part.Reflectance = 0.35
+				end)
+			end
+		end)
+	end
+
+	-- Giai đoạn 2 (1.4s): Toàn bộ nhân vật vỡ tan từng mảnh băng (không reset/giết nhân vật)
+	task.delay(1.4, function()
+		local shardsFolder = Instance.new("Model")
+		shardsFolder.Name = "CharacterIceShatterAnim"
+		shardsFolder.Parent = workspace
+
+		for _, part in ipairs(bodyParts) do
+			if part and part.Parent then
+				local pCF = part.CFrame
+				local pSize = part.Size
+				pcall(function()
+					part.Transparency = 1
+				end)
+
+				for m = 1, 3 do
+					local shard = Instance.new("Part")
+					shard.Name = "IceShardPiece"
+					shard.Size = Vector3.new(
+						math.max(0.35, pSize.X * 0.45),
+						math.max(0.35, pSize.Y * 0.42),
+						math.max(0.35, pSize.Z * 0.45)
+					)
+					shard.CFrame = pCF * CFrame.new(
+						math.random(-12, 12) * 0.1,
+						math.random(-8, 12) * 0.1,
+						math.random(-12, 12) * 0.1
+					) * CFrame.Angles(math.random(-3, 3), math.random(-3, 3), math.random(-3, 3))
+					shard.Material = Enum.Material.Ice
+					shard.Color = Color3.fromRGB(155, 232, 255)
+					shard.Transparency = 0.15
+					shard.CanCollide = false
+					shard.Anchored = false
+					shard.Parent = shardsFolder
+
+					local bv = Instance.new("BodyVelocity")
+					bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+					bv.Velocity = Vector3.new(
+						math.random(-28, 28),
+						math.random(12, 34),
+						math.random(-28, 28)
+					)
+					bv.Parent = shard
+					Debris:AddItem(bv, 0.18)
+				end
+			end
+		end
+
+		Debris:AddItem(shardsFolder, 1.3)
+	end)
+
+	-- Giai đoạn 3 (1.65s -> 2.45s): Màn hình dần tối lại như khép mắt
+	task.delay(1.65, function()
+		eyelidTop.Size = UDim2.new(1.1, 0, 0, 0)
+		eyelidBottom.Size = UDim2.new(1.1, 0, 0, 0)
+		TweenService:Create(eyelidTop, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+			Size = UDim2.new(1.1, 0, 0.54, 0)
+		}):Play()
+		TweenService:Create(eyelidBottom, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+			Size = UDim2.new(1.1, 0, 0.54, 0)
+		}):Play()
+	end)
+
+	-- Giai đoạn 4 (2.55s): Đưa vào Dimension khi mắt đang khép, khôi phục cơ thể nguyên vẹn
+	task.delay(2.55, function()
+		for part, props in pairs(savedPartProps) do
+			if part and part.Parent then
+				pcall(function()
+					part.Color = props.Color
+					part.Material = props.Material
+					part.Transparency = props.Transparency
+					part.Reflectance = props.Reflectance
+					part.Anchored = props.Anchored
+				end)
+			end
+		end
+
+		if onMidTeleport then
+			onMidTeleport()
+		end
+
+		-- Giai đoạn 5 (2.7s -> 3.5s): Mắt mở ra tại Băng Giới, tổng thời gian đúng 3.5 giây
+		task.delay(0.15, function()
+			TweenService:Create(eyelidTop, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+				Size = UDim2.new(1.1, 0, 0, 0)
+			}):Play()
+			TweenService:Create(eyelidBottom, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+				Size = UDim2.new(1.1, 0, 0, 0)
+			}):Play()
+
+			task.delay(0.8, function()
+				pcall(function()
+					if hrp and hrp.Parent then
+						hrp.Anchored = false
+					end
+					if hum and hum.Parent then
+						hum.PlatformStand = false
+						hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+					end
+				end)
+				transitioning = false
+			end)
+		end)
+	end)
+end
+
+-- Rời đi: màn hình trắng dần đến trắng lóa -> chuyển về chỗ cũ trong 2.5 giây
+local function playWhiteFlashReturn(hrp, hum, onTeleportBack)
+	pcall(function()
+		hum.PlatformStand = true
+		hrp.Anchored = true
+	end)
+
+	whiteFlash.BackgroundTransparency = 1
+	TweenService:Create(whiteFlash, TweenInfo.new(1.25, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {
+		BackgroundTransparency = 0
+	}):Play()
+
+	task.delay(1.3, function()
+		if onTeleportBack then
+			onTeleportBack()
+		end
+
+		TweenService:Create(whiteFlash, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+			BackgroundTransparency = 1
+		}):Play()
+
+		task.delay(1.2, function()
+			pcall(function()
+				if hrp and hrp.Parent then
+					hrp.Anchored = false
+				end
+				if hum and hum.Parent then
+					hum.PlatformStand = false
+					hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+				end
+			end)
+			transitioning = false
+		end)
+	end)
+end
+local function applySlipperyIcePhysics(part)
+	-- Cấu hình vật lý ma sát cực thấp để nhân vật trượt băng rõ rệt khi bước lên
+	pcall(function()
+		part.CustomPhysicalProperties = PhysicalProperties.new(1.0, 0.004, 0.02, 1.5, 1.0)
+	end)
+end
+
+local function buildRiverBridgeAndArchitecture(model, c)
+	-- Sông băng khổng lồ chảy rộng qua thung lũng (bước lên là trượt mượt & dài đà)
+	local riverSurface = makePart(
 		model,
-		"FrozenRiverIceSurface",
-		Vector3.new(440, 2.5, 82),
-		CFrame.new(c + Vector3.new(0, -1.8, 40)),
+		"GrandFrozenRiver",
+		Vector3.new(540, 3.0, 110),
+		CFrame.new(c + Vector3.new(0, -1.8, 52)),
 		Enum.Material.Ice,
-		Color3.fromRGB(112, 206, 250),
+		Color3.fromRGB(106, 204, 250),
 		0.14,
-		0.38,
+		0.42,
 		true
 	)
-	riverIce.CustomPhysicalProperties = PhysicalProperties.new(0.95, 0.015, 0.05, 1, 1)
+	applySlipperyIcePhysics(riverSurface)
 
-	-- Lớp băng sâu sẫm màu bên dưới sông băng tạo cảm giác độ dày
 	makePart(
 		model,
-		"FrozenRiverSubLayer",
-		Vector3.new(440, 6, 82),
-		CFrame.new(c + Vector3.new(0, -6.2, 40)),
+		"GrandFrozenRiverDeepBed",
+		Vector3.new(540, 8, 110),
+		CFrame.new(c + Vector3.new(0, -7.2, 52)),
 		Enum.Material.Slate,
-		Color3.fromRGB(22, 56, 90),
+		Color3.fromRGB(20, 52, 86),
 		0,
 		0.05,
 		true
 	)
 
-	-- Cây cầu gỗ mục cũ kỹ, nứt toát & gãy ván bắc ngang con sông (từ Z = +82 về Z = -2)
-	local woodDark = Color3.fromRGB(84, 60, 40)
-	local woodRot = Color3.fromRGB(58, 43, 31)
-	local woodPaleCrack = Color3.fromRGB(106, 82, 60)
-	local bridgeStartZ = 82
-	local bridgeEndZ = -2
-	local plankCount = 32
-	local stepZ = (bridgeStartZ - bridgeEndZ) / plankCount
+	-- Cây cầu gỗ mục khổng lồ, cũ kỹ, nứt toát & gãy từng khúc bắc ngang con sông (Z = +108 về Z = -4)
+	local woodDark = Color3.fromRGB(82, 58, 38)
+	local woodRot = Color3.fromRGB(54, 40, 29)
+	local woodCrack = Color3.fromRGB(112, 88, 64)
+	local startZ = 108
+	local endZ = -4
+	local plankCount = 42
+	local stepZ = (startZ - endZ) / plankCount
 
-	-- Hai dầm gỗ mục chính võng nhẹ và nứt gãy từng khúc
-	for _, sideX in ipairs({ -5.6, 5.6 }) do
-		for seg = 1, 4 do
-			local segZ = 72 - ((seg - 1) * 20)
-			local segTiltX = math.rad(((seg % 3) - 1) * 2.2)
-			local segTiltZ = math.rad((sideX > 0 and -2.5 or 2.5) + ((seg % 2 == 0) and 1.5 or -1.5))
+	-- Cổng đá cổ mục nát hai đầu cầu
+	for _, sideX in ipairs({ -9.5, 9.5 }) do
+		for _, gateZ in ipairs({ 106, 0 }) do
+			makePart(
+				model,
+				"BridgeRuinedPillar_" .. tostring(sideX) .. "_" .. tostring(gateZ),
+				Vector3.new(3.6, 16, 3.6),
+				CFrame.new(c + Vector3.new(sideX, 7.2, gateZ)) * CFrame.Angles(math.rad(3), 0, math.rad(sideX > 0 and -4 or 4)),
+				Enum.Material.Slate,
+				Color3.fromRGB(48, 66, 86),
+				0,
+				0.08,
+				true
+			)
+		end
+	end
+
+	-- 2 Dầm gỗ chính võng lớn và nứt gãy nhiều đoạn
+	for _, sideX in ipairs({ -7.5, 7.5 }) do
+		for seg = 1, 6 do
+			local segZ = 98 - ((seg - 1) * 18)
+			local tiltX = math.rad(((seg % 3) - 1) * 2.5)
+			local tiltZ = math.rad((sideX > 0 and -3 or 3) + ((seg % 2 == 0) and 1.8 or -1.8))
 
 			makePart(
 				model,
-				"RottenMainBeam_" .. tostring(sideX) .. "_" .. tostring(seg),
-				Vector3.new(1.25, 1.1, 18.5),
-				CFrame.new(c + Vector3.new(sideX, 0.75, segZ)) * CFrame.Angles(segTiltX, 0, segTiltZ),
+				"RottenBridgeGirder_" .. tostring(sideX) .. "_" .. tostring(seg),
+				Vector3.new(1.5, 1.35, 16.8),
+				CFrame.new(c + Vector3.new(sideX, 1.1, segZ)) * CFrame.Angles(segTiltX, 0, tiltZ),
 				Enum.Material.Wood,
 				woodRot,
 				0,
@@ -350,13 +588,13 @@ local function buildGroundAndBridge(model, c)
 			)
 		end
 
-		-- Các cọc trụ gỗ mục cắm xuống sông băng
-		for _, pz in ipairs({ 74, 54, 34, 14, -1 }) do
+		-- Trụ gỗ mục cắm xuống sông băng
+		for _, pz in ipairs({ 96, 72, 48, 24, 2 }) do
 			makePart(
 				model,
-				"RottenSupportPost_" .. tostring(sideX) .. "_" .. tostring(pz),
-				Vector3.new(1.15, 8.2, 1.15),
-				CFrame.new(c + Vector3.new(sideX * 1.04, -2.1, pz)) * CFrame.Angles(math.rad(4), 0, math.rad(sideX > 0 and 6 or -6)),
+				"RottenRiverPier_" .. tostring(sideX) .. "_" .. tostring(pz),
+				Vector3.new(1.45, 9.5, 1.45),
+				CFrame.new(c + Vector3.new(sideX * 1.03, -2.5, pz)) * CFrame.Angles(math.rad(4), 0, math.rad(sideX > 0 and 6 or -6)),
 				Enum.Material.Wood,
 				woodRot,
 				0,
@@ -366,23 +604,22 @@ local function buildGroundAndBridge(model, c)
 		end
 	end
 
-	-- Từng tấm ván gỗ mục: có ván nứt toát đôi, ván xô lệch, ván gãy đứt khúc
+	-- Từng tấm ván gỗ mục: nứt toát giữa ván, xô lệch, gãy đứt có khe hở
 	for i = 0, plankCount do
-		local zPos = bridgeStartZ - (i * stepZ)
-		local archY = 1.5 + math.sin((i / plankCount) * math.pi) * 1.25
-		local isBrokenGap = (i == 6 or i == 13 or i == 20 or i == 27)
+		local zPos = startZ - (i * stepZ)
+		local archY = 1.9 + math.sin((i / plankCount) * math.pi) * 2.1
+		local gapPlank = (i == 8 or i == 17 or i == 26 or i == 35)
 
-		if not isBrokenGap then
-			local tiltX = math.rad(((i % 5) - 2) * 4.2)
-			local tiltZ = math.rad(((i % 3) - 1) * 5.0)
-			local shiftX = ((i % 4) - 1.5) * 0.55
+		if not gapPlank then
+			local tiltX = math.rad(((i % 5) - 2) * 4.5)
+			local tiltZ = math.rad(((i % 3) - 1) * 5.2)
+			local shiftX = ((i % 4) - 1.5) * 0.65
 
-			-- Mảnh ván bên trái
 			makePart(
 				model,
-				"CrackedPlankLeft_" .. tostring(i),
-				Vector3.new(5.1, 0.44, 1.9),
-				CFrame.new(c + Vector3.new(-2.95 + shiftX, archY, zPos))
+				"RottenPlankLeft_" .. tostring(i),
+				Vector3.new(6.8, 0.52, 2.1),
+				CFrame.new(c + Vector3.new(-3.9 + shiftX, archY, zPos))
 					* CFrame.Angles(tiltX, math.rad((i % 3 - 1) * 5), tiltZ),
 				Enum.Material.WoodPlanks,
 				(i % 2 == 0) and woodDark or woodRot,
@@ -391,26 +628,24 @@ local function buildGroundAndBridge(model, c)
 				true
 			)
 
-			-- Khe nứt toát chạy dọc giữa tấm ván
 			makePart(
 				model,
-				"PlankSplitGap_" .. tostring(i),
-				Vector3.new(0.45, 0.48, 1.95),
-				CFrame.new(c + Vector3.new(-0.15 + shiftX, archY - 0.04, zPos + 0.05))
+				"RottenPlankSplit_" .. tostring(i),
+				Vector3.new(0.6, 0.58, 2.15),
+				CFrame.new(c + Vector3.new(-0.15 + shiftX, archY - 0.05, zPos + 0.06))
 					* CFrame.Angles(tiltX * 0.8, math.rad((i % 2 == 0) and 4 or -4), tiltZ),
 				Enum.Material.Wood,
-				woodPaleCrack,
+				woodCrack,
 				0,
 				0,
 				true
 			)
 
-			-- Mảnh ván bên phải hơi sệ xuống
 			makePart(
 				model,
-				"CrackedPlankRight_" .. tostring(i),
-				Vector3.new(4.95, 0.4, 1.8),
-				CFrame.new(c + Vector3.new(2.85 + shiftX, archY - 0.12, zPos + 0.14))
+				"RottenPlankRight_" .. tostring(i),
+				Vector3.new(6.6, 0.48, 2.0),
+				CFrame.new(c + Vector3.new(3.8 + shiftX, archY - 0.14, zPos + 0.15))
 					* CFrame.Angles(-tiltX, math.rad((i % 4 - 1.5) * 4), -tiltZ),
 				Enum.Material.WoodPlanks,
 				woodRot,
@@ -419,13 +654,12 @@ local function buildGroundAndBridge(model, c)
 				true
 			)
 		else
-			-- Ván bị gãy nát rơi chênh vênh một bên, để lộ khoảng hở trên cầu
 			makePart(
 				model,
-				"BrokenPiece_" .. tostring(i),
-				Vector3.new(3.8, 0.36, 1.45),
-				CFrame.new(c + Vector3.new((i % 2 == 0) and -3.9 or 3.9, archY - 0.45, zPos))
-					* CFrame.Angles(math.rad(18), math.rad(12), math.rad(22)),
+				"SnappedWoodShard_" .. tostring(i),
+				Vector3.new(5.2, 0.44, 1.6),
+				CFrame.new(c + Vector3.new((i % 2 == 0) and -5.2 or 5.2, archY - 0.55, zPos))
+					* CFrame.Angles(math.rad(19), math.rad(14), math.rad(24)),
 				Enum.Material.WoodPlanks,
 				woodRot,
 				0,
@@ -434,603 +668,368 @@ local function buildGroundAndBridge(model, c)
 			)
 		end
 	end
+
+	-- Kiến trúc hành lang cột băng & tháp cổng cổ kính hai bên sân đền (không còn trống rỗng)
+	for row = 1, 5 do
+		local rz = 12 - (row * 26)
+		for _, sideX in ipairs({ -48, 48 }) do
+			-- Bệ cột đá băng
+			makePart(
+				model,
+				"SanctuaryColBase_" .. row .. "_" .. tostring(sideX),
+				Vector3.new(10, 3.5, 10),
+				CFrame.new(c + Vector3.new(sideX, 1.75, rz)),
+				Enum.Material.Slate,
+				Color3.fromRGB(36, 62, 92),
+				0,
+				0.1,
+				true
+			)
+			-- Thân cột băng cao vút
+			makePart(
+				model,
+				"SanctuaryColShaft_" .. row .. "_" .. tostring(sideX),
+				Vector3.new(6.5, 36, 6.5),
+				CFrame.new(c + Vector3.new(sideX, 21, rz)),
+				Enum.Material.Ice,
+				Color3.fromRGB(115, 208, 250),
+				0.18,
+				0.3,
+				true
+			)
+			-- Đỉnh cột mạ vàng & đèn lửa xanh/vàng
+			makePart(
+				model,
+				"SanctuaryColGoldCap_" .. row .. "_" .. tostring(sideX),
+				Vector3.new(8.2, 2.2, 8.2),
+				CFrame.new(c + Vector3.new(sideX, 39.5, rz)),
+				Enum.Material.Metal,
+				Color3.fromRGB(255, 206, 74),
+				0,
+				0.7,
+				true
+			)
+			local lantern = makePart(
+				model,
+				"SanctuaryColLantern_" .. row .. "_" .. tostring(sideX),
+				Vector3.new(2.8, 2.8, 2.8),
+				CFrame.new(c + Vector3.new(sideX, 42.2, rz)),
+				Enum.Material.Neon,
+				Color3.fromRGB(120, 238, 255),
+				0.1,
+				0,
+				false
+			)
+			local pl = Instance.new("PointLight")
+			pl.Color = Color3.fromRGB(120, 238, 255)
+			pl.Range = 55
+			pl.Brightness = 2.4
+			pl.Parent = lantern
+		end
+	end
 end
-local function buildDiamondGoldStatueBodyAndLimbs(statue, root, s, blueDiamond, deepDiamond, goldTrim, frostPatch)
-	-- Bệ đá băng mạ vàng nâng bức tượng khổng lồ
-	makePart(
-		statue,
-		"StatueStoneBase",
-		Vector3.new(38, 3.4, 30),
-		CFrame.new(root - Vector3.new(0, 3.7, 0)),
-		Enum.Material.Slate,
-		Color3.fromRGB(30, 58, 88),
-		0,
-		0.1,
-		true
-	)
+local function buildR6EmperorIceStatue(model, basePos)
+	local statue = Instance.new("Model")
+	statue.Name = "R6EmperorDiamondGoldStatue"
+	statue.Parent = model
 
-	makePart(
-		statue,
-		"StatueDiamondPlinth",
-		Vector3.new(31, 1.9, 24),
-		CFrame.new(root - Vector3.new(0, 1.05, 0)),
-		Enum.Material.Glass,
-		blueDiamond,
-		0.16,
-		0.48,
-		true
-	)
+	local blueDiamond = Color3.fromRGB(62, 214, 255)
+	local deepDiamond = Color3.fromRGB(28, 148, 222)
+	local goldTrim = Color3.fromRGB(255, 208, 72)
+	local frostIce = Color3.fromRGB(196, 242, 255)
+	local blueFlameCol = Color3.fromRGB(55, 210, 255)
 
-	makePart(
-		statue,
-		"StatueGoldPlinthTrim",
-		Vector3.new(32.4, 0.7, 25.4),
-		CFrame.new(root - Vector3.new(0, 0.05, 0)),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.68,
-		true
-	)
+	-- Bệ tượng cực lớn & nhiều bậc thang đá băng mạ vàng
+	makePart(statue, "GrandPlinthStep1", Vector3.new(56, 3.5, 44), CFrame.new(basePos + Vector3.new(0, 1.75, 0)), Enum.Material.Slate, Color3.fromRGB(28, 54, 84), 0, 0.1, true)
+	makePart(statue, "GrandPlinthStep2", Vector3.new(46, 3.0, 36), CFrame.new(basePos + Vector3.new(0, 5.0, 0)), Enum.Material.Ice, Color3.fromRGB(92, 188, 238), 0.15, 0.35, true)
+	makePart(statue, "GrandPlinthDiamond", Vector3.new(38, 2.2, 28), CFrame.new(basePos + Vector3.new(0, 7.6, 0)), Enum.Material.Glass, blueDiamond, 0.14, 0.55, true)
+	makePart(statue, "GrandPlinthGoldTrim", Vector3.new(39.4, 0.9, 29.4), CFrame.new(basePos + Vector3.new(0, 8.95, 0)), Enum.Material.Metal, goldTrim, 0, 0.75, true)
 
-	-- Đôi chân: phần đùi trên kim cương xanh, phần tất sẫm màu phía dưới, bốt trắng viền xanh/vàng (khớp ảnh 1 & 3)
-	for _, sideSign in ipairs({ -1, 1 }) do
-		local legX = sideSign * 1.02 * s
-		local legRotY = math.rad(sideSign * 6)
+	-- Tượng R6 khổng lồ (scale = 5.4), hướng mặt về +Z (về phía cầu & bệ quỳ)
+	local s = 5.4
+	local root = basePos + Vector3.new(0, 9.4, 0)
 
+	-- Chân phải nhấc bước về trước (+Z)
+	local rLegCF = CFrame.new(root + Vector3.new(1.15 * s, 2.05 * s, 0.65 * s)) * CFrame.Angles(math.rad(-32), math.rad(-8), 0)
+	makePart(statue, "R6_RightLeg_Forward", Vector3.new(1.05 * s, 2.05 * s, 1.05 * s), rLegCF, Enum.Material.Glass, blueDiamond, 0.12, 0.55, true)
+	makePart(statue, "R6_RightLeg_GoldGreave", Vector3.new(1.14 * s, 0.55 * s, 1.14 * s), rLegCF * CFrame.new(0, -0.65 * s, 0), Enum.Material.Metal, goldTrim, 0, 0.75, true)
+	makePart(statue, "R6_RightLeg_Frost", Vector3.new(1.22 * s, 0.7 * s, 1.22 * s), rLegCF * CFrame.new(0, -0.15 * s, 0) * CFrame.Angles(0.3, 0.2, -0.2), Enum.Material.Ice, frostIce, 0.22, 0.25, true)
+
+	-- Chân trái trụ chịu phía sau (-Z)
+	local lLegCF = CFrame.new(root + Vector3.new(-1.15 * s, 1.95 * s, -0.55 * s)) * CFrame.Angles(math.rad(22), math.rad(8), 0)
+	makePart(statue, "R6_LeftLeg_Brace", Vector3.new(1.05 * s, 2.05 * s, 1.05 * s), lLegCF, Enum.Material.Glass, blueDiamond, 0.12, 0.55, true)
+	makePart(statue, "R6_LeftLeg_GoldGreave", Vector3.new(1.14 * s, 0.55 * s, 1.14 * s), lLegCF * CFrame.new(0, -0.65 * s, 0), Enum.Material.Metal, goldTrim, 0, 0.75, true)
+	makePart(statue, "R6_LeftLeg_Frost", Vector3.new(1.24 * s, 0.85 * s, 1.24 * s), lLegCF * CFrame.new(0, -0.35 * s, 0) * CFrame.Angles(-0.2, 0.4, 0.15), Enum.Material.Ice, frostIce, 0.2, 0.25, true)
+
+	-- Thân R6 kim cương xanh mạ vàng oai vệ
+	local torsoCF = CFrame.new(root + Vector3.new(0, 3.95 * s, 0.08 * s)) * CFrame.Angles(math.rad(5), 0, 0)
+	makePart(statue, "R6_Torso_Diamond", Vector3.new(2.2 * s, 2.15 * s, 1.15 * s), torsoCF, Enum.Material.Glass, blueDiamond, 0.12, 0.58, true)
+	makePart(statue, "R6_Torso_GoldChestplate", Vector3.new(2.3 * s, 0.65 * s, 1.24 * s), torsoCF * CFrame.new(0, 0.65 * s, 0), Enum.Material.Metal, goldTrim, 0, 0.78, true)
+	makePart(statue, "R6_Torso_GoldBelt", Vector3.new(2.34 * s, 0.34 * s, 1.28 * s), torsoCF * CFrame.new(0, -0.85 * s, 0), Enum.Material.Metal, goldTrim, 0, 0.78, true)
+	makePart(statue, "R6_Torso_FrostPatch", Vector3.new(1.4 * s, 1.1 * s, 1.32 * s), torsoCF * CFrame.new(-0.55 * s, -0.1 * s, 0) * CFrame.Angles(0.2, 0.3, -0.25), Enum.Material.Ice, frostIce, 0.22, 0.25, true)
+
+	-- Tay phải cầm / chống ngọn thương băng cực ngầu & nhiều chi tiết
+	local rArmCF = CFrame.new(root + Vector3.new(1.65 * s, 3.85 * s, 0.55 * s)) * CFrame.Angles(math.rad(-35), math.rad(-10), math.rad(-18))
+	makePart(statue, "R6_RightArm_SpearHand", Vector3.new(1.02 * s, 2.05 * s, 1.02 * s), rArmCF, Enum.Material.Glass, deepDiamond, 0.12, 0.55, true)
+	makePart(statue, "R6_RightArm_GoldGuard", Vector3.new(1.16 * s, 0.42 * s, 1.16 * s), rArmCF * CFrame.new(0, 0.45 * s, 0), Enum.Material.Metal, goldTrim, 0, 0.78, true)
+
+	-- Ngọn thương / giáo băng lớn lấp lánh nhiều chi tiết cắm & chống oai nghiêm bên tay phải
+	local spearAxisCF = CFrame.new(root + Vector3.new(2.15 * s, 4.4 * s, 1.55 * s)) * CFrame.Angles(math.rad(14), 0, math.rad(-8))
+	makePart(statue, "IceSpear_MainShaft", Vector3.new(0.28 * s, 9.2 * s, 0.28 * s), spearAxisCF, Enum.Material.Glass, blueDiamond, 0.1, 0.65, true)
+	makePart(statue, "IceSpear_GoldRingLow", Vector3.new(0.55 * s, 0.24 * s, 0.55 * s), spearAxisCF * CFrame.new(0, -2.5 * s, 0), Enum.Material.Metal, goldTrim, 0, 0.8, false)
+	makePart(statue, "IceSpear_GoldRingMid", Vector3.new(0.62 * s, 0.26 * s, 0.62 * s), spearAxisCF * CFrame.new(0, 1.4 * s, 0), Enum.Material.Metal, goldTrim, 0, 0.8, false)
+	makePart(statue, "IceSpear_CrossGuard", Vector3.new(2.2 * s, 0.32 * s, 0.52 * s), spearAxisCF * CFrame.new(0, 2.95 * s, 0), Enum.Material.Metal, goldTrim, 0, 0.82, false)
+	makePart(statue, "IceSpear_BladeCore", Vector3.new(0.68 * s, 2.8 * s, 0.36 * s), spearAxisCF * CFrame.new(0, 4.35 * s, 0), Enum.Material.Neon, Color3.fromRGB(145, 245, 255), 0.12, 0, false)
+	-- Các cánh mũi giáo phụ hai bên mũi thương chính
+	for _, sideB in ipairs({ -1, 1 }) do
 		makePart(
 			statue,
-			"UpperLeg_" .. tostring(sideSign),
-			Vector3.new(1.04 * s, 1.05 * s, 1.06 * s),
-			CFrame.new(root + Vector3.new(legX, 2.25 * s, 0)) * CFrame.Angles(0, legRotY, 0),
+			"IceSpear_SideFin_" .. tostring(sideB),
+			Vector3.new(0.45 * s, 1.65 * s, 0.25 * s),
+			spearAxisCF * CFrame.new(sideB * 0.55 * s, 3.55 * s, 0) * CFrame.Angles(0, 0, math.rad(-sideB * 28)),
 			Enum.Material.Glass,
 			blueDiamond,
-			0.14,
-			0.45,
-			true
-		)
-
-		makePart(
-			statue,
-			"StockingLeg_" .. tostring(sideSign),
-			Vector3.new(1.0 * s, 1.15 * s, 1.02 * s),
-			CFrame.new(root + Vector3.new(legX, 1.18 * s, 0)) * CFrame.Angles(0, legRotY, 0),
-			Enum.Material.SmoothPlastic,
-			Color3.fromRGB(22, 26, 40),
-			0,
-			0.06,
-			true
-		)
-
-		makePart(
-			statue,
-			"BootSoleAndBody_" .. tostring(sideSign),
-			Vector3.new(1.24 * s, 0.64 * s, 1.58 * s),
-			CFrame.new(root + Vector3.new(legX, 0.34 * s, 0.16 * s)) * CFrame.Angles(0, legRotY, 0),
-			Enum.Material.SmoothPlastic,
-			Color3.fromRGB(240, 248, 255),
-			0,
 			0.12,
-			true
+			0.65,
+			false
 		)
+	end
 
+	-- Tay trái giơ lên trời & bàn tay đang bốc ngọn lửa màu xanh không bao giờ tắt
+	local lArmCF = CFrame.new(root + Vector3.new(-1.68 * s, 4.85 * s, 0.25 * s)) * CFrame.Angles(math.rad(-145), math.rad(12), math.rad(22))
+	makePart(statue, "R6_LeftArm_Raised", Vector3.new(1.02 * s, 2.05 * s, 1.02 * s), lArmCF, Enum.Material.Glass, blueDiamond, 0.12, 0.55, true)
+	makePart(statue, "R6_LeftArm_GoldBracer", Vector3.new(1.16 * s, 0.42 * s, 1.16 * s), lArmCF * CFrame.new(0, -0.55 * s, 0), Enum.Material.Metal, goldTrim, 0, 0.78, true)
+
+	local flameHandPos = lArmCF * Vector3.new(0, -1.25 * s, 0)
+	local flameAnchor = makePart(statue, "EternalBlueFlameHand", Vector3.new(1.2 * s, 1.2 * s, 1.2 * s), CFrame.new(flameHandPos), Enum.Material.Neon, blueFlameCol, 0.15, 0, false)
+	local flameLight = Instance.new("PointLight")
+	flameLight.Color = Color3.fromRGB(65, 215, 255)
+	flameLight.Range = 95
+	flameLight.Brightness = 4.2
+	flameLight.Parent = flameAnchor
+
+	local blueFire = Instance.new("Fire")
+	blueFire.Name = "EternalBlueFlame"
+	blueFire.Color = Color3.fromRGB(55, 205, 255)
+	blueFire.SecondaryColor = Color3.fromRGB(165, 245, 255)
+	blueFire.Size = 4.5 * s
+	blueFire.Heat = 18
+	blueFire.Enabled = true
+	blueFire.Parent = flameAnchor
+	-- Đầu R6 + Vương miện hoàng đế mạ vàng lấp lánh + Mắt chiếu luồng sáng xuống bệ quỳ
+	local headCF = CFrame.new(root + Vector3.new(0, 5.75 * s, 0.12 * s))
+	local headPart = makePart(statue, "R6_EmperorHead", Vector3.new(1.48 * s, 1.48 * s, 1.48 * s), headCF, Enum.Material.Glass, blueDiamond, 0.12, 0.6, true)
+
+	-- Vương miện hoàng đế: vành vàng dày + các đỉnh nhọn + viên ngọc xanh sáng chói
+	makePart(statue, "EmperorCrownBand", Vector3.new(1.62 * s, 0.34 * s, 1.62 * s), headCF * CFrame.new(0, 0.72 * s, 0), Enum.Material.Metal, goldTrim, 0, 0.85, true)
+	for cIdx = 1, 8 do
+		local cAng = math.rad((cIdx - 1) * 45)
+		local spireH = (cIdx % 2 == 1) and (0.78 * s) or (0.52 * s)
 		makePart(
 			statue,
-			"BootGoldBuckle_" .. tostring(sideSign),
-			Vector3.new(1.3 * s, 0.2 * s, 1.64 * s),
-			CFrame.new(root + Vector3.new(legX, 0.68 * s, 0.16 * s)) * CFrame.Angles(0, legRotY, 0),
+			"EmperorCrownSpire_" .. tostring(cIdx),
+			Vector3.new(0.22 * s, spireH, 0.22 * s),
+			headCF * CFrame.new(math.cos(cAng) * 0.68 * s, 0.85 * s + spireH * 0.35, math.sin(cAng) * 0.68 * s)
+				* CFrame.Angles(math.sin(cAng) * 0.15, 0, -math.cos(cAng) * 0.15),
 			Enum.Material.Metal,
 			goldTrim,
 			0,
-			0.68,
-			true
-		)
-
-		-- Lớp băng bám lâu năm đóng quanh cổ chân/bắp chân
-		makePart(
-			statue,
-			"LegFrostCrust_" .. tostring(sideSign),
-			Vector3.new(1.36 * s, 0.95 * s, 1.36 * s),
-			CFrame.new(root + Vector3.new(legX, 1.35 * s, 0.05 * s)) * CFrame.Angles(0.25, sideSign * 0.45, -0.18),
-			Enum.Material.Ice,
-			frostPatch,
-			0.22,
-			0.22,
-			true
+			0.88,
+			false
 		)
 	end
 
-	-- Thân áo kim cương xanh + viền mạ vàng + dải thắt lưng eo + viền chân váy/áo
-	makePart(
-		statue,
-		"TorsoDiamondCore",
-		Vector3.new(2.26 * s, 2.38 * s, 1.26 * s),
-		CFrame.new(root + Vector3.new(0, 3.88 * s, 0)),
-		Enum.Material.Glass,
-		blueDiamond,
-		0.13,
-		0.48,
-		true
-	)
+	-- Mắt phát sáng & dải ánh sáng chiếu thẳng tới bệ tròn phía trước tượng
+	local eyeBeamAnchor = makePart(statue, "StatueEyeBeamAnchor", Vector3.new(0.4, 0.4, 0.4), headCF * CFrame.new(0, 0.05 * s, 0.76 * s), Enum.Material.Neon, Color3.fromRGB(160, 248, 255), 0.1, 0, false)
+	local eyeLight = Instance.new("PointLight")
+	eyeLight.Color = Color3.fromRGB(140, 242, 255)
+	eyeLight.Range = 80
+	eyeLight.Brightness = 3.8
+	eyeLight.Parent = eyeBeamAnchor
 
-	makePart(
-		statue,
-		"TorsoGoldTrimLeft",
-		Vector3.new(0.18 * s, 2.32 * s, 1.32 * s),
-		CFrame.new(root + Vector3.new(-0.98 * s, 3.88 * s, 0)),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.7,
-		true
-	)
+	local sparkle = Instance.new("Sparkles")
+	sparkle.SparkleColor = Color3.fromRGB(255, 235, 140)
+	sparkle.Parent = headPart
 
-	makePart(
-		statue,
-		"TorsoGoldTrimRight",
-		Vector3.new(0.18 * s, 2.32 * s, 1.32 * s),
-		CFrame.new(root + Vector3.new(0.98 * s, 3.88 * s, 0)),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.7,
-		true
-	)
-
-	makePart(
-		statue,
-		"WaistGoldSash",
-		Vector3.new(2.42 * s, 0.36 * s, 1.42 * s),
-		CFrame.new(root + Vector3.new(0, 2.78 * s, 0)),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.7,
-		true
-	)
-
-	-- Tay phải co lên trước ngực/má (khớp ảnh 1 & 3)
-	makePart(
-		statue,
-		"RightUpperArm",
-		Vector3.new(0.92 * s, 1.05 * s, 0.92 * s),
-		CFrame.new(root + Vector3.new(1.52 * s, 4.46 * s, 0.2 * s)) * CFrame.Angles(math.rad(-26), 0, math.rad(-22)),
-		Enum.Material.Glass,
-		blueDiamond,
-		0.14,
-		0.48,
-		true
-	)
-
-	makePart(
-		statue,
-		"RightForeArm",
-		Vector3.new(0.88 * s, 1.15 * s, 0.88 * s),
-		CFrame.new(root + Vector3.new(1.32 * s, 4.98 * s, 0.86 * s)) * CFrame.Angles(math.rad(-76), math.rad(-16), math.rad(-10)),
-		Enum.Material.Glass,
-		deepDiamond,
-		0.14,
-		0.48,
-		true
-	)
-
-	makePart(
-		statue,
-		"RightGoldCuff",
-		Vector3.new(1.0 * s, 0.24 * s, 1.0 * s),
-		CFrame.new(root + Vector3.new(1.14 * s, 5.28 * s, 1.24 * s)) * CFrame.Angles(math.rad(-76), 0, 0),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.7,
-		true
-	)
-
-	-- Tay trái buông nhẹ hơi lệch ra ngoài + lớp băng đóng lâu năm
-	makePart(
-		statue,
-		"LeftUpperArm",
-		Vector3.new(0.92 * s, 1.1 * s, 0.92 * s),
-		CFrame.new(root + Vector3.new(-1.54 * s, 4.42 * s, 0)) * CFrame.Angles(0, 0, math.rad(15)),
-		Enum.Material.Glass,
-		blueDiamond,
-		0.14,
-		0.48,
-		true
-	)
-
-	makePart(
-		statue,
-		"LeftForeArm",
-		Vector3.new(0.88 * s, 1.1 * s, 0.88 * s),
-		CFrame.new(root + Vector3.new(-1.74 * s, 3.45 * s, 0.16 * s)) * CFrame.Angles(math.rad(-14), 0, math.rad(9)),
-		Enum.Material.Glass,
-		deepDiamond,
-		0.14,
-		0.48,
-		true
-	)
-
-	makePart(
-		statue,
-		"LeftArmFrostEncrust",
-		Vector3.new(1.1 * s, 1.02 * s, 1.1 * s),
-		CFrame.new(root + Vector3.new(-1.74 * s, 3.45 * s, 0.16 * s)) * CFrame.Angles(0.32, 0.22, -0.26),
-		Enum.Material.Ice,
-		frostPatch,
-		0.2,
-		0.22,
-		true
-	)
-end
-local function buildDiamondGoldStatueHeadHairWings(statue, root, s, blueDiamond, deepDiamond, goldTrim, frostPatch)
-	-- Đầu tượng kim cương xanh + vương miện/viền mạ vàng + thú bông nhỏ trên đỉnh đầu (khớp ảnh 3)
-	makePart(
-		statue,
-		"StatueHeadCore",
-		Vector3.new(1.56 * s, 1.56 * s, 1.56 * s),
-		CFrame.new(root + Vector3.new(0, 5.82 * s, 0)),
-		Enum.Material.Glass,
-		blueDiamond,
-		0.14,
-		0.52,
-		true
-	)
-
-	makePart(
-		statue,
-		"HeadGoldCirclet",
-		Vector3.new(1.68 * s, 0.24 * s, 1.68 * s),
-		CFrame.new(root + Vector3.new(0, 6.46 * s, 0)),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.72,
-		true
-	)
-
-	-- Thú bông trắng/băng nhỏ ngồi trên đỉnh đầu (khớp ảnh 3)
-	makePart(
-		statue,
-		"CrownCritterTorso",
-		Vector3.new(1.08 * s, 0.82 * s, 1.18 * s),
-		CFrame.new(root + Vector3.new(0, 6.98 * s, 0.12 * s)),
-		Enum.Material.Glass,
-		frostPatch,
-		0.16,
-		0.36,
-		true
-	)
-
-	makePart(
-		statue,
-		"CrownCritterEarLeft",
-		Vector3.new(0.34 * s, 0.44 * s, 0.34 * s),
-		CFrame.new(root + Vector3.new(-0.38 * s, 7.42 * s, 0.12 * s)),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.65,
-		true
-	)
-
-	makePart(
-		statue,
-		"CrownCritterEarRight",
-		Vector3.new(0.34 * s, 0.44 * s, 0.34 * s),
-		CFrame.new(root + Vector3.new(0.38 * s, 7.42 * s, 0.12 * s)),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.65,
-		true
-	)
-
-	-- Tóc dài xõa sau lưng + nơ lớn sau gáy (khớp ảnh 2)
-	makePart(
-		statue,
-		"LongBackHair",
-		Vector3.new(1.68 * s, 3.35 * s, 0.68 * s),
-		CFrame.new(root + Vector3.new(0, 4.35 * s, -0.84 * s)) * CFrame.Angles(math.rad(6), 0, 0),
-		Enum.Material.Glass,
-		blueDiamond,
-		0.15,
-		0.48,
-		true
-	)
-
-	makePart(
-		statue,
-		"BackHairGoldHem",
-		Vector3.new(1.74 * s, 0.3 * s, 0.74 * s),
-		CFrame.new(root + Vector3.new(0, 2.72 * s, -0.96 * s)) * CFrame.Angles(math.rad(8), 0, 0),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.68,
-		true
-	)
-
-	makePart(
-		statue,
-		"NapeBowKnot",
-		Vector3.new(0.4 * s, 0.4 * s, 0.4 * s),
-		CFrame.new(root + Vector3.new(0, 5.76 * s, -1.06 * s)),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.72,
-		true
-	)
-
-	makePart(
-		statue,
-		"NapeBowWingLeft",
-		Vector3.new(0.8 * s, 0.5 * s, 0.25 * s),
-		CFrame.new(root + Vector3.new(-0.54 * s, 5.84 * s, -1.04 * s)) * CFrame.Angles(0, 0, math.rad(16)),
-		Enum.Material.Glass,
-		deepDiamond,
-		0.14,
-		0.48,
-		true
-	)
-
-	makePart(
-		statue,
-		"NapeBowWingRight",
-		Vector3.new(0.8 * s, 0.5 * s, 0.25 * s),
-		CFrame.new(root + Vector3.new(0.54 * s, 5.84 * s, -1.04 * s)) * CFrame.Angles(0, 0, math.rad(-16)),
-		Enum.Material.Glass,
-		deepDiamond,
-		0.14,
-		0.48,
-		true
-	)
-
-	-- Đuôi cong vút phía sau + đầu mạ vàng (khớp ảnh 1 & 2)
-	makePart(
-		statue,
-		"CurvedTailLower",
-		Vector3.new(0.46 * s, 0.46 * s, 1.32 * s),
-		CFrame.new(root + Vector3.new(0, 2.65 * s, -1.12 * s)) * CFrame.Angles(math.rad(-22), 0, 0),
-		Enum.Material.Glass,
-		blueDiamond,
-		0.15,
-		0.45,
-		true
-	)
-
-	makePart(
-		statue,
-		"CurvedTailMiddle",
-		Vector3.new(0.42 * s, 1.52 * s, 0.42 * s),
-		CFrame.new(root + Vector3.new(0, 3.46 * s, -1.66 * s)) * CFrame.Angles(math.rad(18), 0, 0),
-		Enum.Material.Glass,
-		blueDiamond,
-		0.15,
-		0.45,
-		true
-	)
-
-	makePart(
-		statue,
-		"CurvedTailTipGold",
-		Vector3.new(0.38 * s, 0.38 * s, 0.92 * s),
-		CFrame.new(root + Vector3.new(0, 4.16 * s, -1.36 * s)) * CFrame.Angles(math.rad(45), 0, 0),
-		Enum.Material.Metal,
-		goldTrim,
-		0,
-		0.68,
-		true
-	)
-
-	-- Đôi cánh đa tầng xòe rộng phía sau tượng (khớp ảnh 1, 2, 3)
-	for _, side in ipairs({ -1, 1 }) do
-		for tier = 1, 4 do
-			local bladeLen = (5.5 - tier * 0.75) * s
-			local angleZ = side * (16 + tier * 14)
-			local yOff = (4.86 - tier * 0.36) * s
-			local xOff = side * (1.42 + tier * 0.96) * s
-
-			makePart(
-				statue,
-				"WingFeather_" .. tostring(side) .. "_" .. tostring(tier),
-				Vector3.new(bladeLen, 0.32 * s, 0.66 * s),
-				CFrame.new(root + Vector3.new(xOff, yOff, -0.76 * s)) * CFrame.Angles(0, math.rad(-side * 12), math.rad(angleZ)),
-				Enum.Material.Glass,
-				(tier % 2 == 1) and blueDiamond or deepDiamond,
-				0.13,
-				0.52,
-				false
-			)
-
-			makePart(
-				statue,
-				"WingGoldRib_" .. tostring(side) .. "_" .. tostring(tier),
-				Vector3.new(bladeLen * 0.48, 0.36 * s, 0.72 * s),
-				CFrame.new(root + Vector3.new(xOff * 0.72, yOff - 0.08 * s, -0.76 * s)) * CFrame.Angles(0, math.rad(-side * 12), math.rad(angleZ)),
-				Enum.Material.Metal,
-				goldTrim,
-				0,
-				0.72,
-				false
-			)
-		end
-	end
-
-	-- Hiệu ứng chói lóa lấp lánh trên bức tượng (KHÔNG gắn hạt trắng li ti bay xung quanh)
-	local glintPart = makePart(
-		statue,
-		"StatueRadianceNode",
-		Vector3.new(2, 2, 2),
-		CFrame.new(root + Vector3.new(0, 5.2 * s, 0.9 * s)),
-		Enum.Material.SmoothPlastic,
-		Color3.new(1, 1, 1),
-		1,
-		0,
-		false
-	)
-
-	local radLight = Instance.new("PointLight")
-	radLight.Color = Color3.fromRGB(145, 240, 255)
-	radLight.Range = 85
-	radLight.Brightness = 3.6
-	radLight.Parent = glintPart
-
-	local sparkles = Instance.new("Sparkles")
-	sparkles.SparkleColor = Color3.fromRGB(255, 232, 130)
-	sparkles.Parent = glintPart
+	return headCF.Position
 end
 
-local function buildDiamondGoldStatue(model, basePos)
-	local statue = Instance.new("Model")
-	statue.Name = "DiamondGoldSacredStatue"
-	statue.Parent = model
-
-	local blueDiamond = Color3.fromRGB(65, 215, 255)
-	local deepDiamond = Color3.fromRGB(32, 152, 224)
-	local goldTrim = Color3.fromRGB(255, 206, 74)
-	local frostPatch = Color3.fromRGB(205, 244, 255)
-	local scaleFactor = 3.75
-	local rootPos = basePos + Vector3.new(0, 5.7, 0)
-
-	buildDiamondGoldStatueBodyAndLimbs(statue, rootPos, scaleFactor, blueDiamond, deepDiamond, goldTrim, frostPatch)
-	buildDiamondGoldStatueHeadHairWings(statue, rootPos, scaleFactor, blueDiamond, deepDiamond, goldTrim, frostPatch)
-end
-local function buildCultistsAndAtmosphere(model, c, statuePos)
+local function buildCultistsAndKneelCircle(model, c, statuePos, eyePos)
 	local iceMat = Enum.Material.Ice
-	local iceCol = Color3.fromRGB(128, 218, 255)
+	local iceCol = Color3.fromRGB(125, 216, 255)
 
-	-- Vòng tròn băng nứt dẫn đầu trên mặt đất phía trước tượng
-	local circleCenter = c + Vector3.new(0, 0.25, -52)
-	local crackRing = makePart(
+	-- Bệ tròn băng nứt dẫn đầu phía trước tượng (nơi người chơi bước vào sẽ quỳ 1 chân cúi đầu 3s)
+	local circleCenter = c + Vector3.new(0, 0.28, -56)
+	local plinthDisc = makePart(
 		model,
-		"LeadingCrackedIceCircle",
-		Vector3.new(0.26, 12.5, 12.5),
+		"BlessingKneelCircleDisc",
+		Vector3.new(0.32, 15, 15),
 		CFrame.new(circleCenter) * CFrame.Angles(0, 0, math.rad(90)),
 		Enum.Material.Neon,
-		Color3.fromRGB(152, 245, 255),
-		0.34,
+		Color3.fromRGB(155, 246, 255),
+		0.32,
 		0,
 		false
 	)
-	local cMesh = Instance.new("SpecialMesh")
-	cMesh.MeshType = Enum.MeshType.Cylinder
-	cMesh.Parent = crackRing
+	local dMesh = Instance.new("SpecialMesh")
+	dMesh.MeshType = Enum.MeshType.Cylinder
+	dMesh.Parent = plinthDisc
 
-	-- Các đường nứt băng tỏa ra quanh vòng tròn dẫn đầu
-	for rIdx = 1, 12 do
-		local ang = math.rad(rIdx * 30)
+	for crackIdx = 1, 14 do
+		local ang = math.rad(crackIdx * (360 / 14))
 		makePart(
 			model,
-			"IceFractureRay_" .. tostring(rIdx),
-			Vector3.new(0.38, 0.18, 7.2),
-			CFrame.new(circleCenter + Vector3.new(math.cos(ang) * 4.6, -0.04, math.sin(ang) * 4.6))
+			"BlessingCircleCrack_" .. tostring(crackIdx),
+			Vector3.new(0.42, 0.2, 8.2),
+			CFrame.new(circleCenter + Vector3.new(math.cos(ang) * 5.2, -0.04, math.sin(ang) * 5.2))
 				* CFrame.Angles(0, -ang + math.pi * 0.5, 0),
 			Enum.Material.Ice,
-			Color3.fromRGB(92, 194, 246),
+			Color3.fromRGB(90, 192, 246),
 			0.18,
 			0.22,
 			false
 		)
 	end
 
-	-- Nhiều tượng băng R6 quỳ lạy tế bái hướng về bức tượng lớn (dáng có sức sống nhưng bị đóng băng)
-	local cultOffsets = {
-		Vector3.new(-8.5, 0, -56), Vector3.new(8.5, 0, -56),
-		Vector3.new(-14, 0, -62), Vector3.new(0, 0, -63), Vector3.new(14, 0, -62),
-		Vector3.new(-10, 0, -69), Vector3.new(10, 0, -69),
-		Vector3.new(-4.8, 0, -73), Vector3.new(4.8, 0, -73)
+	-- Tia sáng mắt tượng chiếu xuống bệ tròn khi bước vào
+	local targetEyePoint = circleCenter + Vector3.new(0, 2.2, 0)
+	local beamLen = (eyePos - targetEyePoint).Magnitude
+	local eyeMid = (eyePos + targetEyePoint) * 0.5
+	local beamPart = makePart(
+		model,
+		"StatueEyeProjectionBeam",
+		Vector3.new(0.65, beamLen, 0.65),
+		CFrame.lookAt(eyeMid, targetEyePoint) * CFrame.Angles(math.rad(90), 0, 0),
+		Enum.Material.Neon,
+		Color3.fromRGB(165, 248, 255),
+		0.45,
+		0,
+		false
+	)
+	beamPart.Name = "StatueEyeProjectionBeam"
+
+	-- Gia tăng số lượng tượng băng R6 quỳ lạy, bái lạy, tôn kính, MỖI TƯỢNG 1 TƯ THẾ KHÁC NHAU
+	local cultSpecs = {
+		{ x = -11, z = -60, torsoPitch = -36, headPitch = -32, armLPitch = -65, armRPitch = -65, legLPitch = 72, legRPitch = 25 },
+		{ x = 11,  z = -60, torsoPitch = -42, headPitch = -38, armLPitch = -85, armRPitch = -45, legLPitch = 25, legRPitch = 72 },
+		{ x = -18, z = -66, torsoPitch = -28, headPitch = -22, armLPitch = -95, armRPitch = -95, legLPitch = 68, legRPitch = 30 },
+		{ x = -6,  z = -67, torsoPitch = -48, headPitch = -42, armLPitch = -50, armRPitch = -80, legLPitch = 75, legRPitch = 20 },
+		{ x = 6,   z = -67, torsoPitch = -30, headPitch = -25, armLPitch = -75, armRPitch = -75, legLPitch = 30, legRPitch = 68 },
+		{ x = 18,  z = -66, torsoPitch = -45, headPitch = -35, armLPitch = -60, armRPitch = -90, legLPitch = 70, legRPitch = 28 },
+		{ x = -23, z = -73, torsoPitch = -34, headPitch = -28, armLPitch = -88, armRPitch = -55, legLPitch = 28, legRPitch = 74 },
+		{ x = -13, z = -74, torsoPitch = -50, headPitch = -44, armLPitch = -70, armRPitch = -70, legLPitch = 76, legRPitch = 22 },
+		{ x = -4.5,z = -75, torsoPitch = -26, headPitch = -20, armLPitch = -100, armRPitch = -60, legLPitch = 66, legRPitch = 32 },
+		{ x = 4.5, z = -75, torsoPitch = -40, headPitch = -34, armLPitch = -58, armRPitch = -92, legLPitch = 26, legRPitch = 72 },
+		{ x = 13,  z = -74, torsoPitch = -32, headPitch = -26, armLPitch = -82, armRPitch = -82, legLPitch = 72, legRPitch = 24 },
+		{ x = 23,  z = -73, torsoPitch = -46, headPitch = -40, armLPitch = -52, armRPitch = -78, legLPitch = 32, legRPitch = 68 },
+		{ x = -16, z = -81, torsoPitch = -38, headPitch = -30, armLPitch = -92, armRPitch = -68, legLPitch = 70, legRPitch = 26 },
+		{ x = 0,   z = -82, torsoPitch = -52, headPitch = -45, armLPitch = -65, armRPitch = -88, legLPitch = 78, legRPitch = 20 },
+		{ x = 16,  z = -81, torsoPitch = -29, headPitch = -24, armLPitch = -72, armRPitch = -96, legLPitch = 24, legRPitch = 74 }
 	}
 
-	for idx, off in ipairs(cultOffsets) do
-		local pBase = c + off
+	for idx, spec in ipairs(cultSpecs) do
+		local pBase = c + Vector3.new(spec.x, 0, spec.z)
 		local lookCF = CFrame.lookAt(pBase, Vector3.new(statuePos.X, pBase.Y, statuePos.Z))
-		local kneelRoot = lookCF * CFrame.new(0, 1.45, 0) * CFrame.Angles(math.rad(-34), 0, 0)
+		local kneelRoot = lookCF * CFrame.new(0, 1.35, 0) * CFrame.Angles(math.rad(spec.torsoPitch), 0, 0)
 
-		makePart(model, "KneelingR6Torso_" .. idx, Vector3.new(2, 2, 1), kneelRoot * CFrame.new(0, 0.9, 0), iceMat, iceCol, 0.16, 0.26, true)
-		makePart(model, "KneelingR6Head_" .. idx, Vector3.new(1.2, 1.2, 1.2), kneelRoot * CFrame.new(0, 2.48, 0.36) * CFrame.Angles(math.rad(-26), 0, 0), iceMat, iceCol, 0.16, 0.26, true)
-		makePart(model, "KneelingR6LegL_" .. idx, Vector3.new(1, 1.2, 1.6), kneelRoot * CFrame.new(-0.55, -0.35, 0.35) * CFrame.Angles(math.rad(66), 0, 0), iceMat, iceCol, 0.18, 0.22, true)
-		makePart(model, "KneelingR6LegR_" .. idx, Vector3.new(1, 1.2, 1.6), kneelRoot * CFrame.new(0.55, -0.35, 0.35) * CFrame.Angles(math.rad(66), 0, 0), iceMat, iceCol, 0.18, 0.22, true)
-		makePart(model, "KneelingR6ArmL_" .. idx, Vector3.new(1, 1.7, 1), kneelRoot * CFrame.new(-1.35, 0.78, 0.45) * CFrame.Angles(math.rad(-58), 0, math.rad(12)), iceMat, iceCol, 0.18, 0.22, true)
-		makePart(model, "KneelingR6ArmR_" .. idx, Vector3.new(1, 1.7, 1), kneelRoot * CFrame.new(1.35, 0.78, 0.45) * CFrame.Angles(math.rad(-58), 0, math.rad(-12)), iceMat, iceCol, 0.18, 0.22, true)
+		makePart(model, "CultR6Torso_" .. idx, Vector3.new(2, 2, 1), kneelRoot * CFrame.new(0, 0.9, 0), iceMat, iceCol, 0.16, 0.28, true)
+		makePart(model, "CultR6Head_" .. idx, Vector3.new(1.2, 1.2, 1.2), kneelRoot * CFrame.new(0, 2.45, 0.35) * CFrame.Angles(math.rad(spec.headPitch), 0, 0), iceMat, iceCol, 0.16, 0.28, true)
+		makePart(model, "CultR6LegL_" .. idx, Vector3.new(1, 1.2, 1.6), kneelRoot * CFrame.new(-0.55, -0.35, 0.35) * CFrame.Angles(math.rad(spec.legLPitch), 0, 0), iceMat, iceCol, 0.18, 0.22, true)
+		makePart(model, "CultR6LegR_" .. idx, Vector3.new(1, 1.2, 1.6), kneelRoot * CFrame.new(0.55, -0.35, 0.35) * CFrame.Angles(math.rad(spec.legRPitch), 0, 0), iceMat, iceCol, 0.18, 0.22, true)
+		makePart(model, "CultR6ArmL_" .. idx, Vector3.new(1, 1.7, 1), kneelRoot * CFrame.new(-1.35, 0.78, 0.45) * CFrame.Angles(math.rad(spec.armLPitch), 0, math.rad(14)), iceMat, iceCol, 0.18, 0.22, true)
+		makePart(model, "CultR6ArmR_" .. idx, Vector3.new(1, 1.7, 1), kneelRoot * CFrame.new(1.35, 0.78, 0.45) * CFrame.Angles(math.rad(spec.armRPitch), 0, math.rad(-14)), iceMat, iceCol, 0.18, 0.22, true)
 	end
 
-	-- Vùng sương mù trắng & tầng mây trắng dày trên cao Dimension
-	local cloudEmitterPart = makePart(
+	return circleCenter, beamPart
+end
+local function buildHeavySnowThickCloudsAndMountains(model, c)
+	-- Núi băng hùng vĩ bao quanh vùng mở rộng rộng lớn
+	for i = 1, 24 do
+		local deg = (i - 1) * 15
+		local rad = math.rad(deg)
+		local px = c.X + math.cos(rad) * 235
+		local pz = c.Z + math.sin(rad) * 235
+		local h = 72 + (i % 4) * 26
+
+		makePart(
+			model,
+			"OuterMountainIce_" .. tostring(i),
+			Vector3.new(48, h, 48),
+			CFrame.new(px, c.Y + h * 0.42, pz) * CFrame.Angles(math.rad((i % 2 == 0) and 8 or -8), rad, math.rad(6)),
+			Enum.Material.Ice,
+			Color3.fromRGB(92, 186, 240),
+			0.14,
+			0.28,
+			true
+		)
+
+		makePart(
+			model,
+			"OuterMountainSnow_" .. tostring(i),
+			Vector3.new(44, h * 0.48, 44),
+			CFrame.new(px, c.Y + h * 0.68, pz) * CFrame.Angles(math.rad((i % 2 == 0) and 8 or -8), rad, math.rad(6)),
+			Enum.Material.Snow,
+			Color3.fromRGB(240, 250, 255),
+			0,
+			0,
+			true
+		)
+	end
+
+	-- Mây trắng & sương mù trắng dày đặc trên cao Dimension (không còn lưa thưa)
+	local cloudDeck = makePart(
 		model,
-		"UpperWhiteMistAndCloudDeck",
-		Vector3.new(420, 4, 420),
-		CFrame.new(c + Vector3.new(0, 96, -15)),
+		"ThickWhiteCloudDeck",
+		Vector3.new(500, 8, 500),
+		CFrame.new(c + Vector3.new(0, 92, -15)),
 		Enum.Material.SmoothPlastic,
 		Color3.fromRGB(246, 252, 255),
-		0.32,
+		0.15,
 		0,
 		false
 	)
 
-	local cloudMist = Instance.new("ParticleEmitter")
-	cloudMist.Name = "WhiteCloudMistEmitter"
-	cloudMist.Color = ColorSequence.new(Color3.fromRGB(246, 252, 255))
-	cloudMist.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 28),
-		NumberSequenceKeypoint.new(0.5, 46),
-		NumberSequenceKeypoint.new(1, 58)
+	local cloudMist1 = Instance.new("ParticleEmitter")
+	cloudMist1.Name = "DenseWhiteCloudMist"
+	cloudMist1.Color = ColorSequence.new(Color3.fromRGB(246, 252, 255))
+	cloudMist1.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 42),
+		NumberSequenceKeypoint.new(0.5, 68),
+		NumberSequenceKeypoint.new(1, 82)
 	})
-	cloudMist.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.9),
-		NumberSequenceKeypoint.new(0.5, 0.58),
-		NumberSequenceKeypoint.new(1, 1)
+	cloudMist1.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.72),
+		NumberSequenceKeypoint.new(0.45, 0.25),
+		NumberSequenceKeypoint.new(1, 0.95)
 	})
-	cloudMist.Lifetime = NumberRange.new(6, 10)
-	cloudMist.Rate = 55
-	cloudMist.Speed = NumberRange.new(6, 12)
-	cloudMist.Acceleration = Vector3.new(4, 0, 1.5)
-	cloudMist.EmissionDirection = Enum.NormalId.Right
-	cloudMist.Parent = cloudEmitterPart
+	cloudMist1.Lifetime = NumberRange.new(6, 10)
+	cloudMist1.Rate = 180
+	cloudMist1.Speed = NumberRange.new(6, 12)
+	cloudMist1.Acceleration = Vector3.new(4, 0, 1.5)
+	cloudMist1.EmissionDirection = Enum.NormalId.Right
+	cloudMist1.Parent = cloudDeck
 
-	return circleCenter
-end
-local function buildHeavySnowAndMountains(model, c)
-	-- Núi băng hùng vĩ bao quanh vùng mở rộng
-	for i = 1, 20 do
-		local deg = (i - 1) * 18
-		local rad = math.rad(deg)
-		local px = c.X + math.cos(rad) * 195
-		local pz = c.Z + math.sin(rad) * 195
-		local h = 60 + (i % 4) * 24
+	local cloudMist2 = cloudMist1:Clone()
+	cloudMist2.Name = "LowerWhiteFogBank"
+	cloudMist2.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 36),
+		NumberSequenceKeypoint.new(0.5, 58),
+		NumberSequenceKeypoint.new(1, 72)
+	})
+	cloudMist2.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.78),
+		NumberSequenceKeypoint.new(0.5, 0.35),
+		NumberSequenceKeypoint.new(1, 0.95)
+	})
+	cloudMist2.Rate = 140
+	cloudMist2.Parent = cloudDeck
 
-		makePart(
-			model,
-			"OuterGlacierPeak_" .. tostring(i),
-			Vector3.new(42, h, 42),
-			CFrame.new(px, c.Y + h * 0.42, pz) * CFrame.Angles(math.rad((i % 2 == 0) and 8 or -8), rad, math.rad(6)),
-			Enum.Material.Ice,
-			Color3.fromRGB(94, 188, 240),
-			0.14,
-			0.26,
-			true
-		)
-
-		makePart(
-			model,
-			"OuterGlacierSnowCap_" .. tostring(i),
-			Vector3.new(38, h * 0.46, 38),
-			CFrame.new(px, c.Y + h * 0.68, pz) * CFrame.Angles(math.rad((i % 2 == 0) and 8 or -8), rad, math.rad(6)),
-			Enum.Material.Snow,
-			Color3.fromRGB(238, 250, 255),
-			0,
-			0,
-			true
-		)
-	end
-
-	-- Tuyết rơi dày đặc gấp 3 lần (không tạo gió hình tròn hay dải gió uốn lượn)
-	local snowSkyPart = makePart(
+	-- Tuyết rơi dày đặc nhiều lớp (dày hơn gấp nhiều lần, không dùng gió hình tròn)
+	local snowSky = makePart(
 		model,
-		"TripleDenseSnowSkyEmitter",
-		Vector3.new(420, 1, 420),
-		CFrame.new(c + Vector3.new(-25, 76, -15)),
+		"HeavyBlizzardSnowSky",
+		Vector3.new(480, 1, 480),
+		CFrame.new(c + Vector3.new(-20, 78, -15)),
 		Enum.Material.SmoothPlastic,
 		Color3.new(1, 1, 1),
 		1,
@@ -1038,73 +1037,142 @@ local function buildHeavySnowAndMountains(model, c)
 		false
 	)
 
-	local snowFine = Instance.new("ParticleEmitter")
-	snowFine.Name = "DenseFineSnowflakes"
-	snowFine.Color = ColorSequence.new(Color3.fromRGB(246, 253, 255))
-	snowFine.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.22),
-		NumberSequenceKeypoint.new(0.5, 0.36),
-		NumberSequenceKeypoint.new(1, 0.18)
+	local snowLayerFine = Instance.new("ParticleEmitter")
+	snowLayerFine.Name = "HeavyFineSnowflakes"
+	snowLayerFine.Color = ColorSequence.new(Color3.fromRGB(248, 254, 255))
+	snowLayerFine.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.28),
+		NumberSequenceKeypoint.new(0.5, 0.46),
+		NumberSequenceKeypoint.new(1, 0.24)
 	})
-	snowFine.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.04),
-		NumberSequenceKeypoint.new(0.85, 0.18),
+	snowLayerFine.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.02),
+		NumberSequenceKeypoint.new(0.85, 0.14),
+		NumberSequenceKeypoint.new(1, 0.8)
+	})
+	snowLayerFine.Lifetime = NumberRange.new(4.5, 7.0)
+	snowLayerFine.Rate = 6500
+	snowLayerFine.Speed = NumberRange.new(11, 18)
+	snowLayerFine.Acceleration = Vector3.new(4, -2.5, 1.5)
+	snowLayerFine.RotSpeed = NumberRange.new(-90, 90)
+	snowLayerFine.SpreadAngle = Vector2.new(22, 22)
+	snowLayerFine.EmissionDirection = Enum.NormalId.Bottom
+	snowLayerFine.Parent = snowSky
+
+	local snowLayerBig = Instance.new("ParticleEmitter")
+	snowLayerBig.Name = "HeavyLargeSnowflakes"
+	snowLayerBig.Color = ColorSequence.new(Color3.fromRGB(252, 255, 255))
+	snowLayerBig.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.56),
+		NumberSequenceKeypoint.new(0.5, 0.92),
+		NumberSequenceKeypoint.new(1, 0.45)
+	})
+	snowLayerBig.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.05),
+		NumberSequenceKeypoint.new(0.75, 0.2),
 		NumberSequenceKeypoint.new(1, 0.85)
 	})
-	snowFine.Lifetime = NumberRange.new(4.5, 7.0)
-	snowFine.Rate = 2400
-	snowFine.Speed = NumberRange.new(10, 17)
-	snowFine.Acceleration = Vector3.new(4, -2.5, 1.5)
-	snowFine.RotSpeed = NumberRange.new(-80, 80)
-	snowFine.SpreadAngle = Vector2.new(20, 20)
-	snowFine.EmissionDirection = Enum.NormalId.Bottom
-	snowFine.Parent = snowSkyPart
-
-	local snowLarge = Instance.new("ParticleEmitter")
-	snowLarge.Name = "DenseLargeSnowflakes"
-	snowLarge.Color = ColorSequence.new(Color3.fromRGB(252, 255, 255))
-	snowLarge.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.44),
-		NumberSequenceKeypoint.new(0.5, 0.72),
-		NumberSequenceKeypoint.new(1, 0.34)
-	})
-	snowLarge.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.1),
-		NumberSequenceKeypoint.new(0.75, 0.25),
-		NumberSequenceKeypoint.new(1, 0.9)
-	})
-	snowLarge.Lifetime = NumberRange.new(4.8, 7.2)
-	snowLarge.Rate = 1100
-	snowLarge.Speed = NumberRange.new(8, 14)
-	snowLarge.Acceleration = Vector3.new(3.5, -2.0, 1.2)
-	snowLarge.RotSpeed = NumberRange.new(-65, 65)
-	snowLarge.SpreadAngle = Vector2.new(22, 22)
-	snowLarge.EmissionDirection = Enum.NormalId.Bottom
-	snowLarge.Parent = snowSkyPart
+	snowLayerBig.Lifetime = NumberRange.new(4.8, 7.2)
+	snowLayerBig.Rate = 3200
+	snowLayerBig.Speed = NumberRange.new(9, 15)
+	snowLayerBig.Acceleration = Vector3.new(3.5, -2.0, 1.2)
+	snowLayerBig.RotSpeed = NumberRange.new(-70, 70)
+	snowLayerBig.SpreadAngle = Vector2.new(24, 24)
+	snowLayerBig.EmissionDirection = Enum.NormalId.Bottom
+	snowLayerBig.Parent = snowSky
 end
-local function buildFullSanctuaryRealm(centerPos)
-	destroyRealm()
+local function applyBlessingBuffToCharacter(char, hum)
+	hasSanctuaryBlessing = true
+	pcall(function()
+		hum.WalkSpeed = 55
+		if hum.UseJumpPower then
+			hum.JumpPower = 90
+		else
+			hum.JumpHeight = 18
+		end
+	end)
 
-	local model = Instance.new("Model")
-	model.Name = "GlacierSanctuaryFullDimension"
+	-- Giữ buff Speed 55 / Jump 90 xuyên suốt cho tới khi nhân vật chết
+	local buffConn
+	buffConn = RunService.Stepped:Connect(function()
+		if not hasSanctuaryBlessing or not hum or not hum.Parent or hum.Health <= 0 then
+			if buffConn then
+				buffConn:Disconnect()
+			end
+			return
+		end
+		if hum.WalkSpeed < 55 then
+			hum.WalkSpeed = 55
+		end
+		if hum.UseJumpPower and hum.JumpPower < 90 then
+			hum.JumpPower = 90
+		end
+	end)
 
-	buildGroundAndBridge(model, centerPos)
-	local statuePos = centerPos + Vector3.new(0, 0, -92)
-	buildDiamondGoldStatue(model, statuePos)
-	local kneelCirclePos = buildCultistsAndAtmosphere(model, centerPos, statuePos)
-	buildHeavySnowAndMountains(model, centerPos)
+	hum.Died:Once(function()
+		hasSanctuaryBlessing = false
+		if buffConn then
+			buffConn:Disconnect()
+		end
+	end)
+end
 
-	model.Parent = workspace
-	realmModel = model
-	realmCenterPos = centerPos
+local function showFrozenBlessingText()
+	blessingLabel.Text = "bạn đã được Ngài ban phước lành"
+	blessingLabel.Visible = true
+	blessingLabel.TextTransparency = 0
+	blessingLabel.TextStrokeTransparency = 0.05
 
-	-- Điểm người chơi bước vào ở phía trước xa, nhìn về phía cầu gỗ mục & bức tượng
-	local spawnPos = centerPos + Vector3.new(0, 4.5, 118)
+	task.delay(3.2, function()
+		if blessingLabel and blessingLabel.Parent then
+			TweenService:Create(blessingLabel, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				TextTransparency = 1,
+				TextStrokeTransparency = 1
+			}):Play()
+			task.delay(0.85, function()
+				blessingLabel.Visible = false
+			end)
+		end
+	end)
+end
 
-	-- Khi bước lên vòng tròn băng nứt dẫn đầu, nhân vật tự động quỳ lạy hướng về phía trước tượng
-	local isKneelingSequence = false
+local function bindKneelCircleAndSlipperyIce(c, circleCenter, statuePos, eyeBeamPart)
+	local kneelingLocked = false
+	local buffGrantedOnce = false
+
+	-- Đẩy quán tính trượt rõ rệt khi nhân vật đứng trên mặt sông băng
+	slideConn = RunService.Stepped:Connect(function()
+		if not inRealm or transitioning or kneelingLocked then
+			return
+		end
+		local char = lp.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hrp and hum and hum.Health > 0 then
+			local inRiverX = math.abs(hrp.Position.X - c.X) <= 265
+			local inRiverZ = math.abs(hrp.Position.Z - (c.Z + 52)) <= 54
+			local nearIceY = math.abs(hrp.Position.Y - (c.Y + 2.8)) <= 4.5
+			if inRiverX and inRiverZ and nearIceY then
+				local moveDir = hum.MoveDirection
+				if moveDir.Magnitude > 0.05 then
+					local curVel = hrp.AssemblyLinearVelocity
+					local boosted = curVel + (moveDir.Unit * 2.2)
+					local maxSpeed = hasSanctuaryBlessing and 78 or 48
+					local horiz = Vector3.new(boosted.X, 0, boosted.Z)
+					if horiz.Magnitude > maxSpeed then
+						horiz = horiz.Unit * maxSpeed
+					end
+					pcall(function()
+						hrp.AssemblyLinearVelocity = Vector3.new(horiz.X, curVel.Y, horiz.Z)
+					end)
+				end
+			end
+		end
+	end)
+
+	-- Bước vào bệ tròn trước tượng: anim quỳ 1 chân cúi đầu (không thoát được trong 3s), mắt chiếu sáng, nhận phước lành
 	kneelConn = RunService.Stepped:Connect(function()
-		if not inRealm or isKneelingSequence then
+		if not inRealm or transitioning or kneelingLocked then
 			return
 		end
 
@@ -1112,45 +1180,99 @@ local function buildFullSanctuaryRealm(centerPos)
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		if hrp and hum and hum.Health > 0 then
-			local flatDist = (Vector3.new(hrp.Position.X, 0, hrp.Position.Z) - Vector3.new(kneelCirclePos.X, 0, kneelCirclePos.Z)).Magnitude
-			if flatDist <= 6.2 then
-				isKneelingSequence = true
-				local kneelCF = CFrame.lookAt(
-					Vector3.new(kneelCirclePos.X, hrp.Position.Y - 1.2, kneelCirclePos.Z),
-					Vector3.new(statuePos.X, hrp.Position.Y - 1.2, statuePos.Z)
-				) * CFrame.Angles(math.rad(-36), 0, 0)
+			local flatDist = (Vector3.new(hrp.Position.X, 0, hrp.Position.Z) - Vector3.new(circleCenter.X, 0, circleCenter.Z)).Magnitude
+			if flatDist <= 6.8 then
+				kneelingLocked = true
+				internalTeleporting = true
+
+				local kneelPos = Vector3.new(circleCenter.X, c.Y + 2.35, circleCenter.Z)
+				local faceStatue = CFrame.lookAt(kneelPos, Vector3.new(statuePos.X, kneelPos.Y, statuePos.Z))
+				-- Dáng quỳ 1 chân hạ thấp + cúi đầu về phía bức tượng
+				local oneKneeCFrame = faceStatue * CFrame.Angles(math.rad(-26), 0, 0)
 
 				pcall(function()
 					hum.PlatformStand = true
-					hrp.CFrame = kneelCF
+					hum.AutoRotate = false
+					hrp.Anchored = true
+					hrp.CFrame = oneKneeCFrame
 					resetMomentum(hrp)
 				end)
 
-				task.delay(2.5, function()
+				if eyeBeamPart and eyeBeamPart.Parent then
 					pcall(function()
-						if hum and hum.Parent then
-							hum.PlatformStand = false
-							hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-						end
+						eyeBeamPart.Transparency = 0.15
+					end)
+				end
+
+				-- Không thể thoát ra trong đúng 3 giây
+				task.delay(3.0, function()
+					if eyeBeamPart and eyeBeamPart.Parent then
+						pcall(function()
+							eyeBeamPart.Transparency = 0.45
+						end)
+					end
+
+					pcall(function()
 						if hrp and hrp.Parent then
+							hrp.Anchored = false
 							hrp.CFrame = CFrame.lookAt(
-								hrp.Position + Vector3.new(0, 1.35, 0),
-								Vector3.new(statuePos.X, hrp.Position.Y + 1.35, statuePos.Z)
+								hrp.Position + Vector3.new(0, 1.4, 0),
+								Vector3.new(statuePos.X, hrp.Position.Y + 1.4, statuePos.Z)
 							)
 						end
+						if hum and hum.Parent then
+							hum.PlatformStand = false
+							hum.AutoRotate = true
+							hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+						end
 					end)
-					task.delay(1.3, function()
-						isKneelingSequence = false
+
+					task.defer(function()
+						internalTeleporting = false
+					end)
+
+					if not buffGrantedOnce then
+						buffGrantedOnce = true
+						applyBlessingBuffToCharacter(char, hum)
+						showFrozenBlessingText()
+					end
+
+					task.delay(1.2, function()
+						kneelingLocked = false
 					end)
 				end)
 			end
 		end
 	end)
+end
+local function buildFullSanctuaryV2(centerPos)
+	destroyRealm()
+
+	local model = Instance.new("Model")
+	model.Name = "GlacierSanctuaryV2World"
+
+	buildRiverBridgeAndArchitecture(model, centerPos)
+	local statuePos = centerPos + Vector3.new(0, 0, -108)
+	local eyePos = buildR6EmperorIceStatue(model, statuePos)
+	local circleCenter, eyeBeamPart = buildCultistsAndKneelCircle(model, centerPos, statuePos, eyePos)
+	buildHeavySnowThickCloudsAndMountains(model, centerPos)
+
+	model.Parent = workspace
+	realmModel = model
+	realmCenterPos = centerPos
+
+	-- Người chơi bước vào ở phía trước xa (Z = +148), nhìn về phía cầu gỗ mục & tượng hoàng đế
+	local spawnPos = centerPos + Vector3.new(0, 4.5, 148)
+	bindKneelCircleAndSlipperyIce(centerPos, circleCenter, statuePos, eyeBeamPart)
 
 	return spawnPos, statuePos
 end
 
-local function toggleRealm()
+local function toggleSanctuaryRealm()
+	if transitioning then
+		return
+	end
+
 	local char = lp.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -1158,71 +1280,66 @@ local function toggleRealm()
 		return
 	end
 
+	transitioning = true
+
 	if not inRealm then
 		savedReturnCF = hrp.CFrame
-		local spawnPos, statuePos = buildFullSanctuaryRealm(savedReturnCF.Position + REALM_OFFSET)
-		inRealm = true
-		applyGlacierLighting()
+		mainBtn.Text = "❄ ĐANG ĐÓNG BĂNG..."
+		mainBtn.TextColor3 = Color3.fromRGB(180, 240, 255)
 
-		internalTeleporting = true
-		local enterCF = CFrame.lookAt(spawnPos, Vector3.new(statuePos.X, spawnPos.Y, statuePos.Z))
-		lastSafeRealmCF = enterCF
-		pcall(function()
-			hrp.CFrame = enterCF
-		end)
-		resetMomentum(hrp)
-		task.defer(function()
-			internalTeleporting = false
-		end)
+		playFreezeShatterEnter(char, hrp, hum, function()
+			local spawnPos, statuePos = buildFullSanctuaryV2(savedReturnCF.Position + REALM_OFFSET)
+			inRealm = true
+			applyGlacierLighting()
 
-		attachAntiPullGuard(hrp)
-
-		local wave = Instance.new("Part")
-		wave.Name = "SanctuaryEntryWave"
-		wave.Anchored = true
-		wave.CanCollide = false
-		wave.Material = Enum.Material.Neon
-		wave.Color = Color3.fromRGB(130, 240, 255)
-		wave.Transparency = 0.2
-		wave.Size = Vector3.new(1.5, 0.25, 1.5)
-		wave.CFrame = CFrame.new(spawnPos - Vector3.new(0, 1.4, 0)) * CFrame.Angles(0, 0, math.rad(90))
-		wave.Parent = workspace
-
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.Cylinder
-		mesh.Parent = wave
-
-		TweenService:Create(wave, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = Vector3.new(0.2, 24, 24),
-			Transparency = 1
-		}):Play()
-		Debris:AddItem(wave, 0.4)
-
-		mainBtn.Text = "↩ VỀ MAP GỐC"
-		mainBtn.TextColor3 = Color3.fromRGB(255, 232, 135)
-		mainBtn.BackgroundColor3 = Color3.fromRGB(64, 46, 22)
-		fStroke.Color = Color3.fromRGB(255, 195, 75)
-	else
-		local retCF = savedReturnCF
-		inRealm = false
-		clearVisualEnvironment()
-		destroyRealm()
-
-		if retCF then
+			internalTeleporting = true
+			local enterCF = CFrame.lookAt(spawnPos, Vector3.new(statuePos.X, spawnPos.Y, statuePos.Z))
+			lastSafeRealmCF = enterCF
 			pcall(function()
-				hrp.CFrame = retCF + Vector3.new(0, 1.5, 0)
+				hrp.CFrame = enterCF
 			end)
 			resetMomentum(hrp)
-		end
+			task.defer(function()
+				internalTeleporting = false
+			end)
 
-		mainBtn.Text = "❄ VÀO BĂNG GIỚI"
-		mainBtn.TextColor3 = Color3.fromRGB(155, 246, 255)
-		mainBtn.BackgroundColor3 = Color3.fromRGB(16, 48, 74)
-		fStroke.Color = Color3.fromRGB(115, 235, 255)
+			attachAntiPullGuard(hrp)
+
+			mainBtn.Text = "☀ RỜI BĂNG GIỚI"
+			mainBtn.TextColor3 = Color3.fromRGB(255, 235, 145)
+			mainBtn.BackgroundColor3 = Color3.fromRGB(64, 46, 22)
+			fStroke.Color = Color3.fromRGB(255, 195, 75)
+		end)
+	else
+		local retCF = savedReturnCF
+		mainBtn.Text = "☀ ĐANG RỜI ĐI..."
+		mainBtn.TextColor3 = Color3.fromRGB(255, 248, 210)
+
+		playWhiteFlashReturn(hrp, hum, function()
+			inRealm = false
+			clearVisualEnvironment()
+			destroyRealm()
+
+			if retCF then
+				internalTeleporting = true
+				pcall(function()
+					hrp.CFrame = retCF + Vector3.new(0, 1.5, 0)
+				end)
+				resetMomentum(hrp)
+				task.defer(function()
+					internalTeleporting = false
+				end)
+			end
+
+			mainBtn.Text = "❄ VÀO BĂNG GIỚI"
+			mainBtn.TextColor3 = Color3.fromRGB(155, 246, 255)
+			mainBtn.BackgroundColor3 = Color3.fromRGB(16, 48, 74)
+			fStroke.Color = Color3.fromRGB(115, 235, 255)
+		end)
 	end
 end
 
-mainBtn.MouseButton1Click:Connect(toggleRealm)
+mainBtn.MouseButton1Click:Connect(toggleSanctuaryRealm)
 
 lockBtn.MouseButton1Click:Connect(function()
 	antiPullEnabled = not antiPullEnabled
@@ -1239,6 +1356,12 @@ end)
 
 lp.CharacterAdded:Connect(function()
 	inRealm = false
+	transitioning = false
+	hasSanctuaryBlessing = false
+	blessingLabel.Visible = false
+	eyelidTop.Size = UDim2.new(1.1, 0, 0, 0)
+	eyelidBottom.Size = UDim2.new(1.1, 0, 0, 0)
+	whiteFlash.BackgroundTransparency = 1
 	clearVisualEnvironment()
 	destroyRealm()
 	mainBtn.Text = "❄ VÀO BĂNG GIỚI"
