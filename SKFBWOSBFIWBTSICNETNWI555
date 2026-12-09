@@ -8,13 +8,13 @@ local Debris = game:GetService("Debris")
 local lp = Players.LocalPlayer
 local playerGui = lp:WaitForChild("PlayerGui")
 
-local oldGui = playerGui:FindFirstChild("GlacierSanctuaryV5Gui")
+local oldGui = playerGui:FindFirstChild("GlacierSanctuaryV6Gui")
 if oldGui then
 	oldGui:Destroy()
 end
 
 local sg = Instance.new("ScreenGui")
-sg.Name = "GlacierSanctuaryV5Gui"
+sg.Name = "GlacierSanctuaryV6Gui"
 sg.ResetOnSpawn = false
 sg.IgnoreGuiInset = true
 sg.DisplayOrder = 999
@@ -73,7 +73,7 @@ blessingLabel.ZIndex = 40
 blessingLabel.Parent = sg
 
 local frame = Instance.new("Frame")
-frame.Name = "SanctuaryV5Frame"
+frame.Name = "SanctuaryV6Frame"
 frame.Size = UDim2.new(0, 198, 0, 96)
 frame.Position = UDim2.new(0.65, 0, 0.30, 0)
 frame.BackgroundColor3 = Color3.fromRGB(9, 17, 30)
@@ -167,7 +167,7 @@ UserInputService.InputEnded:Connect(function(input)
 end)
 
 local REALM_OFFSET = Vector3.new(5500, -145, 0)
-local REALM_RADIUS_LIMIT = 560
+local REALM_RADIUS_LIMIT = 580
 
 local inRealm = false
 local transitioning = false
@@ -221,7 +221,7 @@ local function applyGlacierLighting()
 
 	pcall(function()
 		local cc = Instance.new("ColorCorrectionEffect")
-		cc.Name = "GlacierV5Color"
+		cc.Name = "GlacierV6Color"
 		cc.TintColor = Color3.fromRGB(212, 245, 255)
 		cc.Saturation = 0.14
 		cc.Contrast = 0.12
@@ -231,7 +231,7 @@ local function applyGlacierLighting()
 
 	pcall(function()
 		local atm = Instance.new("Atmosphere")
-		atm.Name = "GlacierV5DenseMist"
+		atm.Name = "GlacierV6DenseMist"
 		atm.Density = 0.54
 		atm.Offset = 0.35
 		atm.Color = Color3.fromRGB(235, 248, 255)
@@ -244,7 +244,7 @@ local function applyGlacierLighting()
 
 	pcall(function()
 		local bloom = Instance.new("BloomEffect")
-		bloom.Name = "GlacierV5Bloom"
+		bloom.Name = "GlacierV6Bloom"
 		bloom.Intensity = 0.88
 		bloom.Size = 32
 		bloom.Threshold = 0.95
@@ -363,6 +363,7 @@ local function restoreCharacterParts(savedProps)
 	end
 end
 
+-- 1) Đóng băng dần từ dưới lên -> 2) Vỡ tan thành mảnh văng rõ rệt -> 3) Mới tối đen màn hình và tele
 local function playFreezeShatterAndBlackEnter(char, onTeleportIntoRealm)
 	local savedProps = {}
 	local bodyParts = {}
@@ -387,18 +388,19 @@ local function playFreezeShatterAndBlackEnter(char, onTeleportIntoRealm)
 
 	local total = math.max(#bodyParts, 1)
 	for idx, part in ipairs(bodyParts) do
-		task.delay(((idx - 1) / total) * 0.9, function()
+		task.delay(((idx - 1) / total) * 0.65, function()
 			if part and part.Parent then
 				pcall(function()
 					part.Material = Enum.Material.Ice
-					part.Color = Color3.fromRGB(135, 224, 255)
-					part.Reflectance = 0.35
+					part.Color = Color3.fromRGB(120, 220, 255)
+					part.Reflectance = 0.4
 				end)
 			end
 		end)
 	end
 
-	task.delay(0.95, function()
+	-- Bước 2: Đóng băng xong thì vỡ tan thành từng mảnh văng ra trước (màn hình vẫn mở để nhìn thấy vỡ)
+	task.delay(0.75, function()
 		local shardsFolder = Instance.new("Model")
 		shardsFolder.Name = "CharacterIceShatterVisualAnim"
 		shardsFolder.Parent = workspace
@@ -411,36 +413,39 @@ local function playFreezeShatterAndBlackEnter(char, onTeleportIntoRealm)
 					part.Transparency = 1
 				end)
 
-				for _ = 1, 3 do
+				for _ = 1, 4 do
 					local shard = Instance.new("Part")
 					shard.Name = "IceShardAnimPiece"
 					shard.Size = Vector3.new(
-						math.max(0.35, pSize.X * 0.45),
-						math.max(0.35, pSize.Y * 0.42),
-						math.max(0.35, pSize.Z * 0.45)
+						math.max(0.45, pSize.X * 0.5),
+						math.max(0.45, pSize.Y * 0.45),
+						math.max(0.45, pSize.Z * 0.5)
 					)
 					shard.CFrame = pCF * CFrame.new(
-						math.random(-10, 10) * 0.1,
-						math.random(-6, 10) * 0.1,
-						math.random(-10, 10) * 0.1
+						math.random(-10, 10) * 0.12,
+						math.random(-6, 10) * 0.12,
+						math.random(-10, 10) * 0.12
 					)
 					shard.Material = Enum.Material.Ice
-					shard.Color = Color3.fromRGB(160, 236, 255)
-					shard.Transparency = 0.15
-					shard.CanCollide = false
+					shard.Color = Color3.fromRGB(165, 240, 255)
+					shard.Transparency = 0.1
+					shard.CanCollide = true
 					shard.Anchored = false
 					shard.Parent = shardsFolder
 
 					local bv = Instance.new("BodyVelocity")
 					bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-					bv.Velocity = Vector3.new(math.random(-26, 26), math.random(10, 30), math.random(-26, 26))
+					bv.Velocity = Vector3.new(math.random(-32, 32), math.random(14, 34), math.random(-32, 32))
 					bv.Parent = shard
-					Debris:AddItem(bv, 0.16)
+					Debris:AddItem(bv, 0.18)
 				end
 			end
 		end
-		Debris:AddItem(shardsFolder, 1.1)
+		Debris:AddItem(shardsFolder, 1.35)
+	end)
 
+	-- Bước 3: Sau khi mảnh băng vỡ tung tóe (1.35s) mới đen màn hình hiện chữ "Tôi Cảm Thấy Lạnh Quá"
+	task.delay(1.35, function()
 		blackScreen.BackgroundTransparency = 0
 		coldText.Text = "Tôi Cảm Thấy Lạnh Quá"
 		coldText.Visible = true
@@ -448,19 +453,20 @@ local function playFreezeShatterAndBlackEnter(char, onTeleportIntoRealm)
 		coldText.TextStrokeTransparency = 0.1
 	end)
 
-	task.delay(1.25, function()
+	-- Bước 4: Đã đen màn hình xong (1.65s) mới thực hiện dịch chuyển vào Dimension
+	task.delay(1.65, function()
 		restoreCharacterParts(savedProps)
 		if onTeleportIntoRealm then
 			onTeleportIntoRealm()
 		end
 	end)
 
-	task.delay(2.25, function()
-		TweenService:Create(blackScreen, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+	task.delay(2.55, function()
+		TweenService:Create(blackScreen, TweenInfo.new(0.85, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			BackgroundTransparency = 1
 		}):Play()
 
-		task.delay(0.9, function()
+		task.delay(0.85, function()
 			coldText.TextTransparency = 1
 			coldText.TextStrokeTransparency = 1
 			coldText.Visible = false
@@ -491,52 +497,47 @@ local function playWhiteScreenReturn(onTeleportBack)
 end
 local function applySlipperyIcePhysics(part)
 	pcall(function()
-		part.CustomPhysicalProperties = PhysicalProperties.new(1.0, 0.0025, 0.02, 1.75, 1.0)
+		part.CustomPhysicalProperties = PhysicalProperties.new(1.0, 0.0, 0.0, 2.5, 1.0)
 	end)
 end
 
-local function buildBrokenGreekTempleColumn(model, namePrefix, baseCF, height, brokenTop, tiltDeg)
-	local marble = Color3.fromRGB(218, 224, 232)
-	local mossStone = Color3.fromRGB(118, 134, 122)
-	tiltDeg = tiltDeg or 0
+-- Dựng công trình Hy Lạp cổ đại đổ nát rõ khối: bậc thềm đền, hàng cột sứt đầu, cổng vòm gãy đôi & cột đổ ngã
+local function buildGreekRuinedTempleBlock(model, namePrefix, cf, width, depth, colCount, colHeight)
+	local marble = Color3.fromRGB(224, 230, 238)
+	local ancientStone = Color3.fromRGB(122, 136, 128)
+	local darkRuins = Color3.fromRGB(86, 98, 94)
 
-	local rootCF = baseCF * CFrame.Angles(math.rad(tiltDeg * 0.4), 0, math.rad(tiltDeg))
-	makePart(model, namePrefix .. "_Plinth1", Vector3.new(9.5, 1.8, 9.5), rootCF * CFrame.new(0, 0.9, 0), Enum.Material.Marble, marble, 0, 0.08, true)
-	makePart(model, namePrefix .. "_Plinth2", Vector3.new(7.6, 1.4, 7.6), rootCF * CFrame.new(0, 2.5, 0), Enum.Material.Limestone, mossStone, 0, 0.05, true)
+	-- 3 bậc thềm đền cổ Hy Lạp (từ rộng tới hẹp)
+	makePart(model, namePrefix .. "_Step1", Vector3.new(width + 8, 1.5, depth + 8), cf * CFrame.new(0, 0.75, 0), Enum.Material.Limestone, ancientStone, 0, 0.06, true)
+	makePart(model, namePrefix .. "_Step2", Vector3.new(width + 4, 1.5, depth + 4), cf * CFrame.new(0, 2.25, 0), Enum.Material.Marble, marble, 0, 0.08, true)
+	makePart(model, namePrefix .. "_Floor", Vector3.new(width, 1.5, depth), cf * CFrame.new(0, 3.75, 0), Enum.Material.Marble, marble, 0, 0.1, true)
 
-	local shaftH = brokenTop and (height * 0.62) or height
-	makePart(model, namePrefix .. "_Shaft", Vector3.new(4.8, shaftH, 4.8), rootCF * CFrame.new(0, 3.2 + shaftH * 0.5, 0), Enum.Material.Marble, marble, 0, 0.08, true)
+	-- Hàng cột hai bên sườn đền (mỗi bên 1 hàng, có cột gãy nửa và cột nguyên)
+	local halfW = width * 0.44
+	local spacingZ = (depth - 6) / math.max(colCount - 1, 1)
+	for i = 0, colCount - 1 do
+		local cz = -(depth * 0.5) + 3 + (i * spacingZ)
+		for sideIdx, sideX in ipairs({ -halfW, halfW }) do
+			local isBroken = ((i + sideIdx) % 2 == 1)
+			local h = isBroken and (colHeight * (0.45 + ((i * 17 + sideIdx * 11) % 35) * 0.01)) or colHeight
+			local lean = math.rad((((i * 7 + sideIdx * 5) % 5) - 2) * 2.2)
+			local colCF = cf * CFrame.new(sideX, 4.5, cz) * CFrame.Angles(lean, 0, math.rad(sideX > 0 and -2 or 2))
 
-	makePart(
-		model,
-		namePrefix .. "_FallenDrum",
-		Vector3.new(4.5, 3.2, 4.5),
-		baseCF * CFrame.new(6.8, 1.6, 3.4) * CFrame.Angles(math.rad(68), math.rad(25), math.rad(14)),
-		Enum.Material.Limestone,
-		mossStone,
-		0,
-		0.05,
-		true
-	)
+			makePart(model, namePrefix .. "_Base_" .. i .. "_" .. sideIdx, Vector3.new(6.8, 1.4, 6.8), colCF * CFrame.new(0, 0.7, 0), Enum.Material.Limestone, ancientStone, 0, 0.05, true)
+			makePart(model, namePrefix .. "_Shaft_" .. i .. "_" .. sideIdx, Vector3.new(4.4, h, 4.4), colCF * CFrame.new(0, 1.4 + h * 0.5, 0), Enum.Material.Marble, marble, 0, 0.08, true)
 
-	if not brokenTop then
-		makePart(model, namePrefix .. "_Capital", Vector3.new(6.8, 2.0, 6.8), rootCF * CFrame.new(0, 3.2 + shaftH + 1.0, 0), Enum.Material.Marble, marble, 0, 0.1, true)
+			if not isBroken then
+				makePart(model, namePrefix .. "_Cap_" .. i .. "_" .. sideIdx, Vector3.new(6.2, 1.8, 6.2), colCF * CFrame.new(0, 1.4 + h + 0.9, 0), Enum.Material.Marble, marble, 0, 0.1, true)
+			end
+		end
 	end
-end
 
-local function buildRuinedGreekArchAndPediment(model, namePrefix, centerCF, spanWidth, heightY)
-	local marble = Color3.fromRGB(220, 226, 234)
-	local mossStone = Color3.fromRGB(114, 132, 118)
-	local halfW = spanWidth * 0.5
-
-	buildBrokenGreekTempleColumn(model, namePrefix .. "_ColL", centerCF * CFrame.new(-halfW, 0, 0), heightY, false, -2)
-	buildBrokenGreekTempleColumn(model, namePrefix .. "_ColR", centerCF * CFrame.new(halfW, 0, 0), heightY, true, 4)
-
+	-- Dầm trần đền cổ chỉ còn sót lại một phần rồi nứt gãy sệ xuống
 	makePart(
 		model,
-		namePrefix .. "_ArchitraveLeft",
-		Vector3.new(spanWidth * 0.68, 3.2, 5.4),
-		centerCF * CFrame.new(-halfW * 0.28, heightY + 4.8, 0) * CFrame.Angles(0, 0, math.rad(-2.5)),
+		namePrefix .. "_BrokenBeam",
+		Vector3.new(width * 0.72, 2.8, 5.2),
+		cf * CFrame.new(-width * 0.12, 4.5 + colHeight + 2.2, -(depth * 0.35)) * CFrame.Angles(0, 0, math.rad(-5.5)),
 		Enum.Material.Marble,
 		marble,
 		0,
@@ -544,80 +545,40 @@ local function buildRuinedGreekArchAndPediment(model, namePrefix, centerCF, span
 		true
 	)
 
+	-- Mảng đầu hồi tam giác gãy văng nằm lệch trên bậc thềm
 	makePart(
 		model,
-		namePrefix .. "_PedimentSlab",
-		Vector3.new(spanWidth * 0.52, 2.4, 5.8),
-		centerCF * CFrame.new(-halfW * 0.35, heightY + 7.4, 0) * CFrame.Angles(0, 0, math.rad(-14)),
+		namePrefix .. "_FallenPediment",
+		Vector3.new(width * 0.48, 2.6, 5.4),
+		cf * CFrame.new(width * 0.16, 6.2, depth * 0.18) * CFrame.Angles(math.rad(16), math.rad(22), math.rad(-18)),
 		Enum.Material.Limestone,
-		mossStone,
+		darkRuins,
 		0,
 		0.05,
 		true
 	)
-end
 
--- Cụm công trình phế tích Hy Lạp rải khắp phần đất rìa ngoài (tránh để trống trơn 2 bên trái/phải và góc xa)
-local function buildOuterLandRuins(model, c)
-	local marble = Color3.fromRGB(214, 222, 232)
-	local moss = Color3.fromRGB(108, 126, 114)
-	local outerCoords = {
-		-- Vùng đất ngoài rìa trái & phải khu vực phía sau cầu
-		{ x = -118, z = -75,  rot = 18,  w = 34, h = 28 },
-		{ x = 118,  z = -75,  rot = -22, w = 34, h = 28 },
-		{ x = -155, z = -135, rot = 35,  w = 42, h = 34 },
-		{ x = 155,  z = -135, rot = -30, w = 42, h = 34 },
-		{ x = -125, z = -205, rot = 12,  w = 38, h = 30 },
-		{ x = 125,  z = -205, rot = -15, w = 38, h = 30 },
-		{ x = -175, z = -275, rot = 42,  w = 46, h = 36 },
-		{ x = 175,  z = -275, rot = -38, w = 46, h = 36 },
-		{ x = -92,  z = -335, rot = 8,   w = 36, h = 26 },
-		{ x = 92,   z = -335, rot = -10, w = 36, h = 26 },
-		-- Vùng đất ngoài rìa trái & phải khu vực trước cầu
-		{ x = -115, z = 215,  rot = 24,  w = 32, h = 26 },
-		{ x = 115,  z = 215,  rot = -20, w = 32, h = 26 },
-		{ x = -165, z = 275,  rot = -32, w = 40, h = 32 },
-		{ x = 165,  z = 275,  rot = 28,  w = 40, h = 32 },
-		{ x = -120, z = 330,  rot = 15,  w = 36, h = 28 },
-		{ x = 120,  z = 330,  rot = -18, w = 36, h = 28 }
-	}
-
-	for idx, info in ipairs(outerCoords) do
-		local spotCF = CFrame.new(c + Vector3.new(info.x, 0, info.z)) * CFrame.Angles(0, math.rad(info.rot), 0)
-		buildRuinedGreekArchAndPediment(model, "OuterRuinArch_" .. idx, spotCF, info.w, info.h)
-
-		-- Sảnh bậc cấp & mảnh tường đổ sập kế bên mỗi cụm để vùng đất ngoài rìa giàu chi tiết
-		makePart(
-			model,
-			"OuterRuinedStep_" .. idx,
-			Vector3.new(info.w * 0.9, 2.2, 18),
-			spotCF * CFrame.new(0, 1.1, 12),
-			Enum.Material.Limestone,
-			moss,
-			0,
-			0.05,
-			true
-		)
-		makePart(
-			model,
-			"OuterFallenWall_" .. idx,
-			Vector3.new(16, 3.0, 5.5),
-			spotCF * CFrame.new(info.w * 0.45, 1.5, -9) * CFrame.Angles(math.rad(14), math.rad(28), math.rad(8)),
-			Enum.Material.Marble,
-			marble,
-			0,
-			0.08,
-			true
-		)
-	end
+	-- Khối trụ đá đổ nằm lăn trên nền đất kế bên
+	makePart(
+		model,
+		namePrefix .. "_FallenPillar",
+		Vector3.new(4.2, 18, 4.2),
+		cf * CFrame.new(halfW + 10, 2.2, 2) * CFrame.Angles(math.rad(82), math.rad(18), math.rad(12)),
+		Enum.Material.Marble,
+		marble,
+		0,
+		0.08,
+		true
+	)
 end
 
 local function buildRiverBridgeAndGreekRuins(model, c)
+	-- 2 vùng đất tuyết cách xa nhau gấp 1.5 lần (sông rộng 243 stud: từ Z = +186 đến Z = -57)
 	makePart(
 		model,
 		"SouthPreBridgeSnowLand",
-		Vector3.new(840, 8, 195),
-		CFrame.new(c + Vector3.new(0, -4.0, 283.5)),
+		Vector3.new(860, 8, 200),
+		CFrame.new(c + Vector3.new(0, -4.0, 286)),
 		Enum.Material.Snow,
 		Color3.fromRGB(236, 249, 255),
 		0,
@@ -628,8 +589,8 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 	makePart(
 		model,
 		"NorthPostBridgeSnowLand",
-		Vector3.new(840, 8, 370),
-		CFrame.new(c + Vector3.new(0, -4.0, -242)),
+		Vector3.new(860, 8, 380),
+		CFrame.new(c + Vector3.new(0, -4.0, -247)),
 		Enum.Material.Snow,
 		Color3.fromRGB(238, 250, 255),
 		0,
@@ -637,12 +598,13 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 		true
 	)
 
+	-- Mặt sông đóng băng thấp hơn mặt đất tuyết khoảng 6.5 stud (mặt trên ở Y = -6.5) & cực kỳ trơn trượt
 	local riverIceTopY = -6.5
 	local riverThickness = 3.5
 	local riverIce = makePart(
 		model,
 		"DeepFrozenRiverIce",
-		Vector3.new(840, riverThickness, 246),
+		Vector3.new(860, riverThickness, 246),
 		CFrame.new(c + Vector3.new(0, riverIceTopY - (riverThickness * 0.5), 64.5)),
 		Enum.Material.Ice,
 		Color3.fromRGB(102, 200, 248),
@@ -655,7 +617,7 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 	makePart(
 		model,
 		"DeepFrozenRiverBed",
-		Vector3.new(840, 10, 246),
+		Vector3.new(860, 10, 246),
 		CFrame.new(c + Vector3.new(0, riverIceTopY - 8.5, 64.5)),
 		Enum.Material.Slate,
 		Color3.fromRGB(18, 48, 82),
@@ -664,42 +626,23 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 		true
 	)
 
-	local woodDark = Color3.fromRGB(78, 54, 35)
-	local woodRot = Color3.fromRGB(50, 36, 26)
-	local woodSplit = Color3.fromRGB(118, 92, 66)
-	local bridgeStartZ = 188
-	local bridgeEndZ = -59
-	local plankCount = 86
+	-- CÂY CẦU GỖ MỤC TO LỚN, HÙNG VĨ, MỤC NÁT ĐẦU TƯ CHI TIẾT (rộng 34 stud, dài 250 stud, có vòm cao và nhiều mảng mục gãy)
+	local woodDark = Color3.fromRGB(76, 52, 34)
+	local woodRot = Color3.fromRGB(46, 32, 22)
+	local woodCrack = Color3.fromRGB(122, 94, 66)
+	local bridgeStartZ = 190
+	local bridgeEndZ = -60
+	local plankCount = 92
 	local stepZ = (bridgeStartZ - bridgeEndZ) / plankCount
 
-	for _, sideX in ipairs({ -16.5, 16.5 }) do
-		for _, gZ in ipairs({ 186, -57 }) do
+	-- Cổng gỗ/đá mục khổng lồ canh hai đầu cầu
+	for _, sideX in ipairs({ -18.5, 18.5 }) do
+		for _, gZ in ipairs({ 188, -58 }) do
 			makePart(
 				model,
-				"BridgeGatePillar_" .. tostring(sideX) .. "_" .. tostring(gZ),
-				Vector3.new(5.2, 24, 5.2),
-				CFrame.new(c + Vector3.new(sideX, 11.5, gZ)) * CFrame.Angles(math.rad(3), 0, math.rad(sideX > 0 and -4 or 4)),
-				Enum.Material.Limestone,
-				Color3.fromRGB(110, 126, 118),
-				0,
-				0.06,
-				true
-			)
-		end
-	end
-
-	for _, beamX in ipairs({ -12.5, -4.2, 4.2, 12.5 }) do
-		for seg = 1, 12 do
-			local segZ = 176 - ((seg - 1) * 20.5)
-			local segArchY = 1.6 + math.sin((seg / 12) * math.pi) * 5.2
-			local tiltX = math.rad(((seg % 3) - 1) * 3.2)
-			local tiltZ = math.rad(((seg % 2 == 0) and 2.2 or -2.2))
-
-			makePart(
-				model,
-				"MassiveRottenBeam_" .. tostring(beamX) .. "_" .. tostring(seg),
-				Vector3.new(2.2, 2.0, 19.5),
-				CFrame.new(c + Vector3.new(beamX, segArchY, segZ)) * CFrame.Angles(tiltX, 0, tiltZ),
+				"GrandBridgeTower_" .. tostring(sideX) .. "_" .. tostring(gZ),
+				Vector3.new(6.5, 32, 6.5),
+				CFrame.new(c + Vector3.new(sideX, 15.5, gZ)) * CFrame.Angles(math.rad(2.5), 0, math.rad(sideX > 0 and -3.5 or 3.5)),
 				Enum.Material.Wood,
 				woodRot,
 				0,
@@ -709,17 +652,19 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 		end
 	end
 
-	for _, sideX in ipairs({ -13.2, 13.2 }) do
-		for _, pz in ipairs({ 172, 138, 104, 70, 36, 2, -32, -56 }) do
-			local pierArchY = 1.2 + math.sin(math.clamp((188 - pz) / 247, 0, 1) * math.pi) * 5.0
-			local pierLen = pierArchY - riverIceTopY + 3.0
-			local pierMidY = riverIceTopY + (pierLen * 0.5) - 1.5
+	-- 5 dầm gỗ mục khổng lồ chạy dọc suốt chiều dài cầu, cong vòm hùng vĩ & lệch nhịp mục nát
+	for bIdx, beamX in ipairs({ -15.5, -7.8, 0, 7.8, 15.5 }) do
+		for seg = 1, 14 do
+			local segZ = 180 - ((seg - 1) * 18.2)
+			local segArchY = 2.0 + math.sin((seg / 14) * math.pi) * 7.5
+			local rotX = math.rad(((seg + bIdx) % 3 - 1) * 3.8)
+			local rotZ = math.rad(((seg % 2 == 0) and 2.8 or -2.8))
 
 			makePart(
 				model,
-				"BridgeTimberPier_" .. tostring(sideX) .. "_" .. tostring(pz),
-				Vector3.new(2.2, pierLen, 2.2),
-				CFrame.new(c + Vector3.new(sideX, pierMidY, pz)) * CFrame.Angles(math.rad(3.5), 0, math.rad(sideX > 0 and 5 or -5)),
+				"GrandRottenBeam_" .. bIdx .. "_" .. seg,
+				Vector3.new(2.8, 2.4, 18.0),
+				CFrame.new(c + Vector3.new(beamX, segArchY, segZ)) * CFrame.Angles(rotX, 0, rotZ),
 				Enum.Material.Wood,
 				woodRot,
 				0,
@@ -729,19 +674,41 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 		end
 	end
 
-	for _, sideX in ipairs({ -14.2, 14.2 }) do
-		for postIdx = 0, 28 do
-			local postZ = bridgeStartZ - (postIdx * ((bridgeStartZ - bridgeEndZ) / 28))
-			local pArchY = 2.2 + math.sin((postIdx / 28) * math.pi) * 5.2
-			local brokenPost = (postIdx == 5 or postIdx == 12 or postIdx == 19 or postIdx == 24)
-			local postH = brokenPost and 2.6 or 5.2
+	-- Hệ trụ cọc gỗ mục to lớn cắm thẳng từ gầm cầu xuống mặt sông băng (Y = -6.5)
+	for _, sideX in ipairs({ -15.0, 0, 15.0 }) do
+		for _, pz in ipairs({ 176, 142, 108, 74, 40, 6, -28, -58 }) do
+			local archY = 1.6 + math.sin(math.clamp((190 - pz) / 250, 0, 1) * math.pi) * 7.2
+			local hLen = archY - riverIceTopY + 3.5
+			local midY = riverIceTopY + (hLen * 0.5) - 1.5
 
 			makePart(
 				model,
-				"BridgeRailPost_" .. tostring(sideX) .. "_" .. tostring(postIdx),
-				Vector3.new(1.1, postH, 1.1),
-				CFrame.new(c + Vector3.new(sideX, pArchY + (postH * 0.5), postZ))
-					* CFrame.Angles(math.rad((postIdx % 3 - 1) * 6), 0, math.rad(brokenPost and 28 or (sideX > 0 and -5 or 5))),
+				"GrandBridgePier_" .. tostring(sideX) .. "_" .. tostring(pz),
+				Vector3.new(3.0, hLen, 3.0),
+				CFrame.new(c + Vector3.new(sideX, midY, pz)) * CFrame.Angles(math.rad(3), 0, math.rad(sideX > 0 and 4 or -4)),
+				Enum.Material.Wood,
+				woodRot,
+				0,
+				0,
+				true
+			)
+		end
+	end
+
+	-- Lan can gỗ mục hai bên cầu có cọc gãy nghiêng, mục nát
+	for _, sideX in ipairs({ -16.2, 16.2 }) do
+		for postIdx = 0, 32 do
+			local postZ = bridgeStartZ - (postIdx * ((bridgeStartZ - bridgeEndZ) / 32))
+			local pArchY = 2.6 + math.sin((postIdx / 32) * math.pi) * 7.5
+			local isBrokenPost = (postIdx % 4 == 2)
+			local postH = isBrokenPost and 3.0 or 6.5
+
+			makePart(
+				model,
+				"GrandBridgeRail_" .. tostring(sideX) .. "_" .. postIdx,
+				Vector3.new(1.4, postH, 1.4),
+				CFrame.new(c + Vector3.new(sideX, pArchY + postH * 0.5, postZ))
+					* CFrame.Angles(math.rad((postIdx % 3 - 1) * 7), 0, math.rad(isBrokenPost and 32 or (sideX > 0 and -5 or 5))),
 				Enum.Material.Wood,
 				woodDark,
 				0,
@@ -751,21 +718,22 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 		end
 	end
 
+	-- Mặt cầu gỗ mục khổng lồ: ván lớn, khe nứt sâu, tấm lệch cao thấp và các ô mục gãy rơi xuống sông
 	for i = 0, plankCount do
 		local zPos = bridgeStartZ - (i * stepZ)
-		local archY = 2.2 + math.sin((i / plankCount) * math.pi) * 5.2
-		local isBrokenGap = (i == 12 or i == 25 or i == 39 or i == 53 or i == 68)
+		local archY = 2.6 + math.sin((i / plankCount) * math.pi) * 7.5
+		local isGap = (i == 11 or i == 24 or i == 38 or i == 52 or i == 67 or i == 80)
 
-		if not isBrokenGap then
-			local tiltX = math.rad(((i % 5) - 2) * 4.6)
-			local tiltZ = math.rad(((i % 3) - 1) * 5.4)
-			local shiftX = ((i % 4) - 1.5) * 0.85
+		if not isGap then
+			local tiltX = math.rad(((i % 5) - 2) * 5.2)
+			local tiltZ = math.rad(((i % 3) - 1) * 6.0)
+			local shiftX = ((i % 4) - 1.5) * 1.1
 
 			makePart(
 				model,
-				"RottenPlankLeft_" .. tostring(i),
-				Vector3.new(12.2, 0.75, 2.75),
-				CFrame.new(c + Vector3.new(-6.8 + shiftX, archY, zPos))
+				"GrandRottenPlankL_" .. i,
+				Vector3.new(15.5, 0.9, 3.0),
+				CFrame.new(c + Vector3.new(-8.6 + shiftX, archY, zPos))
 					* CFrame.Angles(tiltX, math.rad((i % 3 - 1) * 5), tiltZ),
 				Enum.Material.WoodPlanks,
 				(i % 2 == 0) and woodDark or woodRot,
@@ -776,12 +744,12 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 
 			makePart(
 				model,
-				"RottenPlankSplit_" .. tostring(i),
-				Vector3.new(1.05, 0.82, 2.8),
-				CFrame.new(c + Vector3.new(-0.15 + shiftX, archY - 0.08, zPos + 0.08))
+				"GrandRottenCrack_" .. i,
+				Vector3.new(1.4, 1.0, 3.05),
+				CFrame.new(c + Vector3.new(-0.2 + shiftX, archY - 0.1, zPos + 0.08))
 					* CFrame.Angles(tiltX * 0.8, math.rad((i % 2 == 0) and 4 or -4), tiltZ),
 				Enum.Material.Wood,
-				woodSplit,
+				woodCrack,
 				0,
 				0,
 				true
@@ -789,9 +757,9 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 
 			makePart(
 				model,
-				"RottenPlankRight_" .. tostring(i),
-				Vector3.new(12.0, 0.7, 2.65),
-				CFrame.new(c + Vector3.new(6.7 + shiftX, archY - 0.18, zPos + 0.16))
+				"GrandRottenPlankR_" .. i,
+				Vector3.new(15.2, 0.85, 2.9),
+				CFrame.new(c + Vector3.new(8.5 + shiftX, archY - 0.22, zPos + 0.15))
 					* CFrame.Angles(-tiltX, math.rad((i % 4 - 1.5) * 4), -tiltZ),
 				Enum.Material.WoodPlanks,
 				woodRot,
@@ -802,10 +770,10 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 		else
 			makePart(
 				model,
-				"BrokenBridgeFragment_" .. tostring(i),
-				Vector3.new(8.8, 0.62, 2.1),
-				CFrame.new(c + Vector3.new((i % 2 == 0) and -9.5 or 9.5, archY - 0.85, zPos))
-					* CFrame.Angles(math.rad(22), math.rad(15), math.rad(26)),
+				"FallenRottenPlank_" .. i,
+				Vector3.new(11.0, 0.75, 2.4),
+				CFrame.new(c + Vector3.new((i % 2 == 0) and -11.5 or 11.5, archY - 1.2, zPos))
+					* CFrame.Angles(math.rad(25), math.rad(18), math.rad(30)),
 				Enum.Material.WoodPlanks,
 				woodRot,
 				0,
@@ -815,37 +783,51 @@ local function buildRiverBridgeAndGreekRuins(model, c)
 		end
 	end
 
-	buildOuterLandRuins(model, c)
+	-- KIẾN TRÚC HY LẠP THẦN THOẠI ĐỔ NÁT RÕ RÀNG CẢ Ở VÙNG ĐẤT RÌA NGOÀI LẪN TRUNG TÂM
+	local outerBlocks = {
+		{ x = -115, z = -75,  rot = 16,  w = 46, d = 56, cols = 4, h = 28 },
+		{ x = 115,  z = -75,  rot = -18, w = 46, d = 56, cols = 4, h = 28 },
+		{ x = -165, z = -145, rot = 28,  w = 54, d = 64, cols = 5, h = 34 },
+		{ x = 165,  z = -145, rot = -26, w = 54, d = 64, cols = 5, h = 34 },
+		{ x = -125, z = -225, rot = 12,  w = 50, d = 60, cols = 4, h = 30 },
+		{ x = 125,  z = -225, rot = -14, w = 50, d = 60, cols = 4, h = 30 },
+		{ x = -185, z = -305, rot = 35,  w = 58, d = 68, cols = 5, h = 36 },
+		{ x = 185,  z = -305, rot = -32, w = 58, d = 68, cols = 5, h = 36 },
+		{ x = -110, z = 225,  rot = 20,  w = 44, d = 52, cols = 4, h = 26 },
+		{ x = 110,  z = 225,  rot = -20, w = 44, d = 52, cols = 4, h = 26 },
+		{ x = -170, z = 295,  rot = -25, w = 52, d = 60, cols = 4, h = 32 },
+		{ x = 170,  z = 295,  rot = 25,  w = 52, d = 60, cols = 4, h = 32 }
+	}
+
+	for idx, b in ipairs(outerBlocks) do
+		local blockCF = CFrame.new(c + Vector3.new(b.x, 0, b.z)) * CFrame.Angles(0, math.rad(b.rot), 0)
+		buildGreekRuinedTempleBlock(model, "OuterGreekTemple_" .. idx, blockCF, b.w, b.d, b.cols, b.h)
+	end
 end
 local function buildMythicGreekRuinsAndFloatingStatue(model, c, statuePos)
-	buildRuinedGreekArchAndPediment(model, "SouthMythicArch1", c + Vector3.new(0, 0, 205), 44, 34)
-	buildRuinedGreekArchAndPediment(model, "SouthMythicArch2", c + Vector3.new(0, 0, 255), 54, 42)
-	buildBrokenGreekTempleColumn(model, "SouthRuinedCol_L1", c + Vector3.new(-42, 0, 225), 38, true, -5)
-	buildBrokenGreekTempleColumn(model, "SouthRuinedCol_R1", c + Vector3.new(42, 0, 225), 42, false, 3)
-	buildBrokenGreekTempleColumn(model, "SouthRuinedCol_L2", c + Vector3.new(-68, 0, 275), 46, true, 6)
-	buildBrokenGreekTempleColumn(model, "SouthRuinedCol_R2", c + Vector3.new(68, 0, 275), 48, true, -4)
+	buildGreekRuinedTempleBlock(model, "SouthGrandTemple_L", c + Vector3.new(-58, 0, 235), 48, 58, 4, 34)
+	buildGreekRuinedTempleBlock(model, "SouthGrandTemple_R", c + Vector3.new(58, 0, 235), 48, 58, 4, 34)
 
-	for row = 1, 6 do
-		local rz = -72 - (row * 34)
-		buildBrokenGreekTempleColumn(
+	for row = 1, 5 do
+		local rz = -80 - (row * 42)
+		buildGreekRuinedTempleBlock(
 			model,
-			"GreekTempleLeft_" .. row,
-			c + Vector3.new(-62, 0, rz),
-			36 + (row % 3) * 8,
-			(row % 2 == 0),
-			(row % 2 == 0) and 4 or -3
+			"NorthGrandTemple_L_" .. row,
+			c + Vector3.new(-64, 0, rz),
+			50,
+			56,
+			4,
+			32 + (row % 2) * 6
 		)
-		buildBrokenGreekTempleColumn(
+		buildGreekRuinedTempleBlock(
 			model,
-			"GreekTempleRight_" .. row,
-			c + Vector3.new(62, 0, rz),
-			38 + ((row + 1) % 3) * 8,
-			(row % 2 == 1),
-			(row % 2 == 1) and -5 or 3
+			"NorthGrandTemple_R_" .. row,
+			c + Vector3.new(64, 0, rz),
+			50,
+			56,
+			4,
+			32 + ((row + 1) % 2) * 6
 		)
-		if row % 2 == 1 then
-			buildRuinedGreekArchAndPediment(model, "NorthMythicArch_" .. row, c + Vector3.new(0, 0, rz), 76, 44)
-		end
 	end
 
 	local statue = Instance.new("Model")
@@ -1064,10 +1046,10 @@ local function buildVastStoneStatuesAndCircle(model, c, statuePos)
 	local statueIndex = 0
 	for row = 1, 9 do
 		local zOff = -74 - (row * 14.5)
-		for col = -6, 6 do
+		for col = -5, 5 do
 			if not (row == 1 and math.abs(col) <= 1) then
 				statueIndex += 1
-				local xOff = col * 11.8 + (((row + col) % 2 == 0) and 2.3 or -2.3)
+				local xOff = col * 9.6 + (((row + col) % 2 == 0) and 1.8 or -1.8)
 				local pose = poses[((statueIndex - 1) % #poses) + 1]
 				local pBase = c + Vector3.new(xOff, 0, zOff)
 				local lookCF = CFrame.lookAt(pBase, Vector3.new(statuePos.X, pBase.Y, statuePos.Z))
@@ -1085,110 +1067,6 @@ local function buildVastStoneStatuesAndCircle(model, c, statuePos)
 	end
 
 	return circleCenter, blessingBeam
-end
-local function buildHeavySnowAndThickClouds(model, c)
-	local cloudDeck = makePart(
-		model,
-		"ThickWhiteCloudDeck",
-		Vector3.new(820, 10, 820),
-		CFrame.new(c + Vector3.new(0, 102, -30)),
-		Enum.Material.SmoothPlastic,
-		Color3.fromRGB(246, 252, 255),
-		0.14,
-		0,
-		false
-	)
-
-	local cloudMist1 = Instance.new("ParticleEmitter")
-	cloudMist1.Name = "DenseWhiteCloudMist"
-	cloudMist1.Color = ColorSequence.new(Color3.fromRGB(246, 252, 255))
-	cloudMist1.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 48),
-		NumberSequenceKeypoint.new(0.5, 78),
-		NumberSequenceKeypoint.new(1, 94)
-	})
-	cloudMist1.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.7),
-		NumberSequenceKeypoint.new(0.45, 0.22),
-		NumberSequenceKeypoint.new(1, 0.95)
-	})
-	cloudMist1.Lifetime = NumberRange.new(6, 10)
-	cloudMist1.Rate = 220
-	cloudMist1.Speed = NumberRange.new(6, 12)
-	cloudMist1.Acceleration = Vector3.new(4, 0, 1.5)
-	cloudMist1.EmissionDirection = Enum.NormalId.Right
-	cloudMist1.Parent = cloudDeck
-
-	local cloudMist2 = cloudMist1:Clone()
-	cloudMist2.Name = "LowerWhiteFogBank"
-	cloudMist2.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 42),
-		NumberSequenceKeypoint.new(0.5, 68),
-		NumberSequenceKeypoint.new(1, 82)
-	})
-	cloudMist2.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.75),
-		NumberSequenceKeypoint.new(0.5, 0.32),
-		NumberSequenceKeypoint.new(1, 0.95)
-	})
-	cloudMist2.Rate = 175
-	cloudMist2.Parent = cloudDeck
-
-	local snowSky = makePart(
-		model,
-		"HeavyBlizzardSnowSky",
-		Vector3.new(800, 1, 800),
-		CFrame.new(c + Vector3.new(-20, 86, -30)),
-		Enum.Material.SmoothPlastic,
-		Color3.new(1, 1, 1),
-		1,
-		0,
-		false
-	)
-
-	local snowLayerFine = Instance.new("ParticleEmitter")
-	snowLayerFine.Name = "HeavyFineSnowflakes"
-	snowLayerFine.Color = ColorSequence.new(Color3.fromRGB(248, 254, 255))
-	snowLayerFine.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.3),
-		NumberSequenceKeypoint.new(0.5, 0.48),
-		NumberSequenceKeypoint.new(1, 0.25)
-	})
-	snowLayerFine.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.02),
-		NumberSequenceKeypoint.new(0.85, 0.14),
-		NumberSequenceKeypoint.new(1, 0.8)
-	})
-	snowLayerFine.Lifetime = NumberRange.new(4.5, 7.0)
-	snowLayerFine.Rate = 7800
-	snowLayerFine.Speed = NumberRange.new(11, 18)
-	snowLayerFine.Acceleration = Vector3.new(4, -2.5, 1.5)
-	snowLayerFine.RotSpeed = NumberRange.new(-90, 90)
-	snowLayerFine.SpreadAngle = Vector2.new(22, 22)
-	snowLayerFine.EmissionDirection = Enum.NormalId.Bottom
-	snowLayerFine.Parent = snowSky
-
-	local snowLayerBig = Instance.new("ParticleEmitter")
-	snowLayerBig.Name = "HeavyLargeSnowflakes"
-	snowLayerBig.Color = ColorSequence.new(Color3.fromRGB(252, 255, 255))
-	snowLayerBig.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.6),
-		NumberSequenceKeypoint.new(0.5, 0.96),
-		NumberSequenceKeypoint.new(1, 0.48)
-	})
-	snowLayerBig.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.05),
-		NumberSequenceKeypoint.new(0.75, 0.2),
-		NumberSequenceKeypoint.new(1, 0.85)
-	})
-	snowLayerBig.Lifetime = NumberRange.new(4.8, 7.2)
-	snowLayerBig.Rate = 3800
-	snowLayerBig.Speed = NumberRange.new(9, 15)
-	snowLayerBig.Acceleration = Vector3.new(3.5, -2.0, 1.2)
-	snowLayerBig.RotSpeed = NumberRange.new(-70, 70)
-	snowLayerBig.SpreadAngle = Vector2.new(24, 24)
-	snowLayerBig.EmissionDirection = Enum.NormalId.Bottom
-	snowLayerBig.Parent = snowSky
 end
 local function applyBlessingBuffToCharacter(hum)
 	hasSanctuaryBlessing = true
@@ -1313,32 +1191,45 @@ end
 local function bindKneelCircleAndSlipperyIce(c, circleCenter, statuePos, beamPart)
 	local kneelingLocked = false
 	local buffGrantedOnce = false
+	local glideDir = Vector3.zero
 
+	-- Trượt băng thật sự: giữ quán tính lướt trơn trên mặt sông băng (Y = c.Y - 6.5) và gia tốc lướt mượt
 	slideConn = RunService.Stepped:Connect(function()
 		if not inRealm or transitioning or kneelingLocked then
+			glideDir = Vector3.zero
 			return
 		end
 		local char = lp.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		if hrp and hum and hum.Health > 0 then
-			local inRiverX = math.abs(hrp.Position.X - c.X) <= 415
-			local inRiverZ = math.abs(hrp.Position.Z - (c.Z + 64.5)) <= 122
-			local nearIceY = math.abs(hrp.Position.Y - (c.Y - 6.5)) <= 4.5
+			local inRiverX = math.abs(hrp.Position.X - c.X) <= 425
+			local inRiverZ = math.abs(hrp.Position.Z - (c.Z + 64.5)) <= 123
+			local nearIceY = math.abs(hrp.Position.Y - (c.Y - 6.5)) <= 5.5
 			if inRiverX and inRiverZ and nearIceY then
 				local moveDir = hum.MoveDirection
+				local curVel = hrp.AssemblyLinearVelocity
+				local maxGlide = hasSanctuaryBlessing and 78 or 58
+
 				if moveDir.Magnitude > 0.05 then
-					local curVel = hrp.AssemblyLinearVelocity
-					local boosted = curVel + (moveDir.Unit * 2.5)
-					local maxSpeed = hasSanctuaryBlessing and 68 or 50
-					local horiz = Vector3.new(boosted.X, 0, boosted.Z)
-					if horiz.Magnitude > maxSpeed then
-						horiz = horiz.Unit * maxSpeed
+					glideDir = glideDir:Lerp(moveDir.Unit, 0.14)
+					local targetHoriz = glideDir * math.max(maxGlide * 0.85, curVel.Magnitude)
+					local blended = Vector3.new(curVel.X, 0, curVel.Z):Lerp(targetHoriz, 0.22)
+					if blended.Magnitude > maxGlide then
+						blended = blended.Unit * maxGlide
 					end
 					pcall(function()
-						hrp.AssemblyLinearVelocity = Vector3.new(horiz.X, curVel.Y, horiz.Z)
+						hrp.AssemblyLinearVelocity = Vector3.new(blended.X, curVel.Y, blended.Z)
+					end)
+				elseif glideDir.Magnitude > 0.05 then
+					local coast = Vector3.new(curVel.X, 0, curVel.Z) * 0.985
+					glideDir = glideDir * 0.97
+					pcall(function()
+						hrp.AssemblyLinearVelocity = Vector3.new(coast.X, curVel.Y, coast.Z)
 					end)
 				end
+			else
+				glideDir = Vector3.zero
 			end
 		end
 	end)
@@ -1378,11 +1269,11 @@ local function bindKneelCircleAndSlipperyIce(c, circleCenter, statuePos, beamPar
 		end
 	end)
 end
-local function buildFullSanctuaryV5(centerPos)
+local function buildFullSanctuaryV6(centerPos)
 	destroyRealm()
 
 	local model = Instance.new("Model")
-	model.Name = "GlacierSanctuaryV5World"
+	model.Name = "GlacierSanctuaryV6World"
 	model.Parent = workspace
 	realmModel = model
 	realmCenterPos = centerPos
@@ -1431,7 +1322,7 @@ local function toggleSanctuaryRealm()
 
 		playFreezeShatterAndBlackEnter(char, function()
 			local baseRef = savedReturnCF and savedReturnCF.Position or hrp.Position
-			local spawnPos, statuePos = buildFullSanctuaryV5(baseRef + REALM_OFFSET)
+			local spawnPos, statuePos = buildFullSanctuaryV6(baseRef + REALM_OFFSET)
 			inRealm = true
 			applyGlacierLighting()
 
