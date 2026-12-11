@@ -1,0 +1,530 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
+
+local CONFIG = {
+	MaxDistance = 1400,
+	MaxScreenFovRadius = 365,
+	BaseProjectileSpeed = 140,
+	LeadPresets = {0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5},
+	AimParts = {"Body", "Head"},
+	VelocitySmoothness = 0.42,
+	AccelerationWeight = 0.36,
+	DistanceLeadBonus = 0.25,
+	CloseRangeLeadDamp = 0.16,
+	TurnBrakeStrength = 0.54,
+	GravityDropWeight = 0.55,
+	ExtraReactionTime = 0.05,
+	LockCamera = true,
+	CameraSmoothness = 0.64,
+	RotateCharacter = true,
+	StickyTarget = true,
+	BaseStickyScreenRadius = 305,
+	RedirectProjectiles = true,
+	MaxProjectileSpawnDist = 68,
+	SteerSteps = 16,
+	ShowAimDot = true,
+	ShowFovRing = true
+}
+local aimEnabled = false
+local panelCollapsed = false
+local leadIndex = 2
+local aimPartIndex = 1
+local currentTargetPart = nil
+local smoothedVelocity = Vector3.zero
+local previousSmoothedVelocity = Vector3.zero
+local smoothedAcceleration = Vector3.zero
+local turnBrakeFactor = 0
+local aimDot = nil
+local fovRing = nil
+local aimBtnRef = nil
+local aimStrokeRef = nil
+
+local function getAimPartFromCharacter(character)
+	if not character or not character.Parent then return nil end
+	local mode = CONFIG.AimParts[aimPartIndex]
+
+	if mode == "Head" then
+		local head = character:FindFirstChild("Head")
+		if head and head:IsA("BasePart") then
+			return head
+		end
+	end
+
+	local root = character:FindFirstChild("HumanoidRootPart")
+		or character:FindFirstChild("UpperTorso")
+		or character:FindFirstChild("Torso")
+		or character:FindFirstChild("Head")
+	return (root and root:IsA("BasePart")) and root or nil
+end
+
+local function getScreenInfo(worldPos)
+	if not camera then return math.huge, Vector2.zero, false end
+	local viewport = camera.ViewportSize
+	local center = Vector2.new(viewport.X * 0.5, viewport.Y * 0.5)
+	local screenPos, onScreen = camera:WorldToViewportPoint(worldPos)
+	if not onScreen or screenPos.Z <= 0 then
+		return math.huge, Vector2.new(screenPos.X, screenPos.Y), false
+	end
+	local pos2D = Vector2.new(screenPos.X, screenPos.Y)
+	return (pos2D - center).Magnitude, pos2D, true
+end
+local function isValidTargetCharacter(otherPlayer, character)
+	if not otherPlayer or otherPlayer == player or not character or not character.Parent then
+		return false
+	end
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health > 0
+end
+
+local function getAdaptiveStickyRadius(distance3D)
+	local ratio = math.clamp(distance3D / math.max(CONFIG.MaxDistance, 1), 0, 1)
+	return CONFIG.BaseStickyScreenRadius * (0.86 + (ratio * 0.28))
+end
+
+local function findBestTarget()
+	if not camera then return nil end
+	local camPos = camera.CFrame.Position
+
+	if CONFIG.StickyTarget and currentTargetPart and currentTargetPart.Parent then
+		local char = currentTargetPart.Parent
+		local owner = Players:GetPlayerFromCharacter(char)
+		local updatedPart = getAimPartFromCharacter(char)
+		if owner and isValidTargetCharacter(owner, char) and updatedPart and updatedPart.Parent then
+			local dist3D = (updatedPart.Position - camPos).Magnitude
+			local stickyRadius = getAdaptiveStickyRadius(dist3D)
+			local screenDist, _, onScreen = getScreenInfo(updatedPart.Position)
+			if onScreen and dist3D <= CONFIG.MaxDistance and screenDist <= stickyRadius then
+				return updatedPart
+			end
+		end
+	end
+
+	local bestPart = nil
+	local bestScreenDist = math.huge
+
+	for _, other in ipairs(Players:GetPlayers()) do
+		local char = other.Character
+		if isValidTargetCharacter(other, char) then
+			local part = getAimPartFromCharacter(char)
+			if part and part.Parent then
+				local dist3D = (part.Position - camPos).Magnitude
+				if dist3D <= CONFIG.MaxDistance then
+					local screenDist, _, onScreen = getScreenInfo(part.Position)
+					if onScreen and screenDist <= CONFIG.MaxScreenFovRadius and screenDist < bestScreenDist then
+						bestScreenDist = screenDist
+						bestPart = part
+					end
+				end
+			end
+		end
+	end
+
+	return bestPart
+end
+local function resetMotionTracking(initialVel)
+	smoothedVelocity = initialVel or Vector3.zero
+	previousSmoothedVelocity = smoothedVelocity
+	smoothedAcceleration = Vector3.zero
+	turnBrakeFactor = 0
+end
+
+local function updateMotionState(targetPart, dt)
+	if not targetPart or not targetPart.Parent then
+		resetMotionTracking(Vector3.zero)
+		return Vector3.zero, Vector3.zero, 1
+	end
+
+	local safeDt = math.max(dt, 1 / 240)
+	local rawVel = targetPart.AssemblyLinearVelocity
+	local alpha = math.clamp(CONFIG.VelocitySmoothness * (safeDt * 60), 0.05, 1)
+
+	local oldDir = smoothedVelocity.Magnitude > 4 and smoothedVelocity.Unit or Vector3.zero
+	local newDir = rawVel.Magnitude > 4 and rawVel.Unit or Vector3.zero
+
+	if oldDir.Magnitude > 0 and newDir.Magnitude > 0 then
+		local dot = math.clamp(oldDir:Dot(newDir), -1, 1)
+		if dot < 0.35 then
+			local turnSeverity = (0.35 - dot) / 1.35
+			turnBrakeFactor = math.max(turnBrakeFactor, math.clamp(turnSeverity * CONFIG.TurnBrakeStrength, 0, 0.85))
+		end
+	end
+
+	turnBrakeFactor = math.max(0, turnBrakeFactor - (safeDt * 2.8))
+
+	previousSmoothedVelocity = smoothedVelocity
+	smoothedVelocity = smoothedVelocity:Lerp(rawVel, alpha)
+
+	local rawAccel = (smoothedVelocity - previousSmoothedVelocity) / safeDt
+	smoothedAcceleration = smoothedAcceleration:Lerp(rawAccel, math.clamp(0.36 * (safeDt * 60), 0.05, 1))
+
+	local effectiveLeadScale = math.max(0.2, 1 - turnBrakeFactor)
+	return smoothedVelocity, smoothedAcceleration, effectiveLeadScale
+end
+
+local function getDistanceLeadModifier(distance)
+	local ratio = math.clamp(distance / math.max(CONFIG.MaxDistance, 1), 0, 1)
+	local closeFactor = (1 - ratio) * CONFIG.CloseRangeLeadDamp
+	local farFactor = ratio * CONFIG.DistanceLeadBonus
+	return math.clamp(1 - closeFactor + farFactor, 0.65, 1.65)
+end
+
+local function getPredictedPoint(targetPart, customSpeed, dt, originPos)
+	local origin = originPos or (camera and camera.CFrame.Position) or Vector3.zero
+	local targetPos = targetPart.Position
+	local vel, accel, turnScale = updateMotionState(targetPart, dt)
+	local speed = math.max(customSpeed or CONFIG.BaseProjectileSpeed, 1)
+	local leadMult = CONFIG.LeadPresets[leadIndex] * turnScale
+
+	local dist = (targetPos - origin).Magnitude
+	local distMod = getDistanceLeadModifier(dist)
+	local timeToHit = math.clamp((dist / speed) + CONFIG.ExtraReactionTime, 0, 2.1)
+
+	local firstLead = (vel * timeToHit) + (0.5 * accel * (timeToHit ^ 2) * CONFIG.AccelerationWeight)
+	local firstGuessPos = targetPos + (firstLead * leadMult * distMod)
+
+	local refinedDist = (firstGuessPos - origin).Magnitude
+	local refinedTime = math.clamp((refinedDist / speed) + CONFIG.ExtraReactionTime, 0, 2.1)
+	local refinedMod = getDistanceLeadModifier(refinedDist)
+	local refinedLead = (vel * refinedTime) + (0.5 * accel * (refinedTime ^ 2) * CONFIG.AccelerationWeight)
+	local dropCompensationY = 0.5 * Workspace.Gravity * (refinedTime ^ 2) * CONFIG.GravityDropWeight
+
+	return targetPos + (refinedLead * leadMult * refinedMod) + Vector3.new(0, dropCompensationY, 0)
+end
+local function applyForceOrVelocityRedirect(obj, aimPoint)
+	if not obj or not obj.Parent then return end
+	local parentPart = obj.Parent
+	local myChar = player.Character
+	if not parentPart or not parentPart:IsA("BasePart") or (myChar and parentPart:IsDescendantOf(myChar)) then
+		return
+	end
+
+	local dir = (aimPoint - parentPart.Position).Unit
+	if obj:IsA("LinearVelocity") then
+		local spd = obj.VectorVelocity.Magnitude
+		if spd > 1 then
+			obj.VectorVelocity = dir * spd
+		end
+	elseif obj:IsA("BodyVelocity") then
+		local spd = obj.Velocity.Magnitude
+		if spd > 1 then
+			obj.Velocity = dir * spd
+		end
+	elseif obj:IsA("VectorForce") then
+		local mag = obj.Force.Magnitude
+		if mag > 1 then
+			obj.Force = dir * mag
+		end
+	elseif obj:IsA("BodyPosition") then
+		obj.Position = aimPoint
+	elseif obj:IsA("BodyGyro") then
+		obj.CFrame = CFrame.lookAt(parentPart.Position, aimPoint)
+	end
+end
+
+local function steerPartOnce(part, previousPos, previousTime, fallbackSpeed)
+	if not aimEnabled or not currentTargetPart or not currentTargetPart.Parent or not part or not part.Parent then
+		return nil, nil, nil
+	end
+
+	local now = os.clock()
+	local elapsed = math.max(now - previousTime, 1 / 120)
+	local measuredSpeed = (part.Position - previousPos).Magnitude / elapsed
+	local velSpeed = part.AssemblyLinearVelocity.Magnitude
+
+	local speedCandidate = measuredSpeed > 15 and measuredSpeed or velSpeed
+	if speedCandidate <= 15 and fallbackSpeed and fallbackSpeed > 15 then
+		speedCandidate = fallbackSpeed
+	end
+
+	if speedCandidate > 15 then
+		local aimPoint = getPredictedPoint(currentTargetPart, speedCandidate, elapsed, part.Position)
+		local dir = (aimPoint - part.Position).Unit
+		part.AssemblyLinearVelocity = dir * speedCandidate
+		part.CFrame = CFrame.lookAt(part.Position, aimPoint)
+	end
+
+	return part.Position, now, speedCandidate
+end
+
+local function trackAndSteerPart(part)
+	local myChar = player.Character
+	local myRoot = myChar and getAimPartFromCharacter(myChar)
+	if not myRoot or part:IsDescendantOf(myChar) then return end
+	if (part.Position - myRoot.Position).Magnitude > CONFIG.MaxProjectileSpawnDist then return end
+
+	local lastPos = part.Position
+	local lastTime = os.clock()
+	local lockedSpeed = nil
+
+	for step = 1, CONFIG.SteerSteps do
+		RunService.Heartbeat:Wait()
+		if not aimEnabled or not currentTargetPart or not currentTargetPart.Parent or not part.Parent then
+			return
+		end
+		local nextPos, nextTime, spd = steerPartOnce(part, lastPos, lastTime, lockedSpeed)
+		if not nextPos then return end
+		if step <= 3 and spd and spd > 15 then
+			lockedSpeed = spd
+		end
+		lastPos = nextPos
+		lastTime = nextTime
+	end
+end
+
+local function findMovingPartInModel(model)
+	if not model or not model:IsA("Model") then return nil end
+	if model.PrimaryPart and model.PrimaryPart:IsA("BasePart") then
+		return model.PrimaryPart
+	end
+	for _, desc in ipairs(model:GetDescendants()) do
+		if desc:IsA("BasePart") and desc.AssemblyLinearVelocity.Magnitude > 15 then
+			return desc
+		end
+	end
+	return nil
+end
+
+local function hookProjectileAdded(obj)
+	if not aimEnabled or not currentTargetPart or not currentTargetPart.Parent then return end
+
+	task.spawn(function()
+		if obj:IsA("BasePart") then
+			trackAndSteerPart(obj)
+		elseif obj:IsA("Model") then
+			task.defer(function()
+				local corePart = findMovingPartInModel(obj)
+				if corePart then
+					trackAndSteerPart(corePart)
+				end
+			end)
+		elseif obj:IsA("LinearVelocity") or obj:IsA("BodyVelocity") or obj:IsA("VectorForce") or obj:IsA("BodyPosition") or obj:IsA("BodyGyro") then
+			for _ = 1, 8 do
+				task.defer(function()
+					if not aimEnabled or not currentTargetPart or not currentTargetPart.Parent then return end
+					local parentPart = obj.Parent
+					local origin = (parentPart and parentPart:IsA("BasePart")) and parentPart.Position or nil
+					local aimPoint = getPredictedPoint(currentTargetPart, CONFIG.BaseProjectileSpeed, 1 / 60, origin)
+					applyForceOrVelocityRedirect(obj, aimPoint)
+				end)
+				RunService.Heartbeat:Wait()
+			end
+		end
+	end)
+end
+local function updateAimButtonVisual(hasTarget)
+	if not aimBtnRef or not aimStrokeRef then return end
+	if not aimEnabled then
+		aimBtnRef.Text = "Aim: OFF"
+		aimBtnRef.BackgroundColor3 = Color3.fromRGB(28, 30, 38)
+		aimStrokeRef.Color = Color3.fromRGB(110, 150, 255)
+	elseif hasTarget then
+		aimBtnRef.Text = "Aim: LOCK"
+		aimBtnRef.BackgroundColor3 = Color3.fromRGB(20, 145, 95)
+		aimStrokeRef.Color = Color3.fromRGB(130, 255, 195)
+	else
+		aimBtnRef.Text = "Aim: ON"
+		aimBtnRef.BackgroundColor3 = Color3.fromRGB(36, 92, 130)
+		aimStrokeRef.Color = Color3.fromRGB(120, 210, 255)
+	end
+end
+
+local function createGui()
+	local oldGui = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("SmartAimFinalGui")
+	if oldGui then
+		oldGui:Destroy()
+	end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "SmartAimFinalGui"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	if CONFIG.ShowFovRing then
+		local ring = Instance.new("Frame")
+		ring.Name = "FovRing"
+		local diameter = CONFIG.MaxScreenFovRadius * 2
+		ring.Size = UDim2.new(0, diameter, 0, diameter)
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = UDim2.new(0.5, 0, 0.5, 0)
+		ring.BackgroundTransparency = 1
+		ring.Visible = false
+		ring.Parent = gui
+		Instance.new("UICorner", ring).CornerRadius = UDim.new(1, 0)
+
+		local ringStroke = Instance.new("UIStroke")
+		ringStroke.Color = Color3.fromRGB(115, 195, 255)
+		ringStroke.Thickness = 1.2
+		ringStroke.Transparency = 0.55
+		ringStroke.Parent = ring
+
+		fovRing = ring
+	end
+
+	if CONFIG.ShowAimDot then
+		local dot = Instance.new("Frame")
+		dot.Name = "AimPointDot"
+		dot.Size = UDim2.new(0, 12, 0, 12)
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.new(0.5, 0, 0.5, 0)
+		dot.BackgroundColor3 = Color3.fromRGB(255, 80, 80)
+		dot.BorderSizePixel = 0
+		dot.Visible = false
+		dot.Parent = gui
+		Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+		local dotStroke = Instance.new("UIStroke")
+		dotStroke.Color = Color3.fromRGB(255, 255, 255)
+		dotStroke.Thickness = 1.4
+		dotStroke.Parent = dot
+
+		aimDot = dot
+	end
+
+	local function makeBtn(name, sizeX, posX, text, bgColor)
+		local btn = Instance.new("TextButton")
+		btn.Name = name
+		btn.Size = UDim2.new(0, sizeX, 0, 42)
+		btn.AnchorPoint = Vector2.new(0.5, 0.5)
+		btn.Position = UDim2.new(0.5, posX, 0.78, 0)
+		btn.BackgroundColor3 = bgColor
+		btn.TextColor3 = Color3.fromRGB(245, 248, 255)
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 13
+		btn.Text = text
+		btn.Active = true
+		btn.Draggable = true
+		btn.Parent = gui
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+		return btn
+	end
+
+	local aimBtn = makeBtn("AimBtn", 94, -108, "Aim: OFF", Color3.fromRGB(28, 30, 38))
+	local leadBtn = makeBtn("LeadBtn", 94, -8, "Lead: 1.0x", Color3.fromRGB(42, 48, 68))
+	local partBtn = makeBtn("PartBtn", 94, 92, "Part: Body", Color3.fromRGB(52, 44, 72))
+	local hideBtn = makeBtn("HideBtn", 40, 164, "—", Color3.fromRGB(36, 38, 48))
+
+	local aimStroke = Instance.new("UIStroke")
+	aimStroke.Color = Color3.fromRGB(110, 150, 255)
+	aimStroke.Thickness = 1.5
+	aimStroke.Parent = aimBtn
+
+	aimBtnRef = aimBtn
+	aimStrokeRef = aimStroke
+
+	aimBtn.MouseButton1Click:Connect(function()
+		aimEnabled = not aimEnabled
+		if not aimEnabled then
+			currentTargetPart = nil
+			resetMotionTracking(Vector3.zero)
+			if aimDot then aimDot.Visible = false end
+			if fovRing then fovRing.Visible = false end
+		elseif fovRing then
+			fovRing.Visible = true
+		end
+		updateAimButtonVisual(currentTargetPart ~= nil)
+	end)
+
+	leadBtn.MouseButton1Click:Connect(function()
+		leadIndex = (leadIndex % #CONFIG.LeadPresets) + 1
+		leadBtn.Text = string.format("Lead: %.1fx", CONFIG.LeadPresets[leadIndex])
+	end)
+
+	partBtn.MouseButton1Click:Connect(function()
+		aimPartIndex = (aimPartIndex % #CONFIG.AimParts) + 1
+		partBtn.Text = "Part: " .. CONFIG.AimParts[aimPartIndex]
+		if currentTargetPart and currentTargetPart.Parent then
+			currentTargetPart = getAimPartFromCharacter(currentTargetPart.Parent)
+		end
+	end)
+
+	hideBtn.MouseButton1Click:Connect(function()
+		panelCollapsed = not panelCollapsed
+		local showSubButtons = not panelCollapsed
+		aimBtn.Visible = showSubButtons
+		leadBtn.Visible = showSubButtons
+		partBtn.Visible = showSubButtons
+		hideBtn.Text = panelCollapsed and "+" or "—"
+	end)
+end
+RunService.RenderStepped:Connect(function(dt)
+	if not aimEnabled then
+		if aimDot then aimDot.Visible = false end
+		if fovRing then fovRing.Visible = false end
+		updateAimButtonVisual(false)
+		return
+	end
+
+	if fovRing and camera then
+		local vp = camera.ViewportSize
+		fovRing.Position = UDim2.new(0, vp.X * 0.5, 0, vp.Y * 0.5)
+		fovRing.Visible = true
+	end
+
+	local nextTarget = findBestTarget()
+	if nextTarget ~= currentTargetPart then
+		currentTargetPart = nextTarget
+		resetMotionTracking(nextTarget and nextTarget.AssemblyLinearVelocity or Vector3.zero)
+	end
+
+	if not currentTargetPart or not currentTargetPart.Parent then
+		if aimDot then aimDot.Visible = false end
+		updateAimButtonVisual(false)
+		return
+	end
+
+	updateAimButtonVisual(true)
+
+	local aimPoint = getPredictedPoint(currentTargetPart, CONFIG.BaseProjectileSpeed, dt)
+
+	if aimDot and camera then
+		local _, screenPos, onScreen = getScreenInfo(aimPoint)
+		aimDot.Visible = onScreen
+		if onScreen then
+			aimDot.Position = UDim2.new(0, screenPos.X, 0, screenPos.Y)
+		end
+	end
+
+	local myChar = player.Character
+	local myRoot = myChar and getAimPartFromCharacter(myChar)
+
+	if CONFIG.RotateCharacter and myRoot then
+		local flatGoal = Vector3.new(aimPoint.X, myRoot.Position.Y, aimPoint.Z)
+		if (flatGoal - myRoot.Position).Magnitude > 0.1 then
+			myRoot.CFrame = CFrame.lookAt(myRoot.Position, flatGoal)
+		end
+	end
+
+	if CONFIG.LockCamera and camera then
+		local camPos = camera.CFrame.Position
+		local desiredCFrame = CFrame.lookAt(camPos, aimPoint)
+		camera.CFrame = camera.CFrame:Lerp(desiredCFrame, math.clamp(CONFIG.CameraSmoothness * (dt * 60), 0.05, 1))
+	end
+end)
+if CONFIG.RedirectProjectiles then
+	Workspace.DescendantAdded:Connect(hookProjectileAdded)
+end
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	local gui = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("SmartAimFinalGui")
+	if not gui then return end
+
+	if input.KeyCode == Enum.KeyCode.E then
+		local btn = gui:FindFirstChild("AimBtn")
+		if btn then btn.MouseButton1Click:Fire() end
+	elseif input.KeyCode == Enum.KeyCode.Q then
+		local btn = gui:FindFirstChild("LeadBtn")
+		if btn then btn.MouseButton1Click:Fire() end
+	elseif input.KeyCode == Enum.KeyCode.R then
+		local btn = gui:FindFirstChild("PartBtn")
+		if btn then btn.MouseButton1Click:Fire() end
+	end
+end)
+
+createGui()
