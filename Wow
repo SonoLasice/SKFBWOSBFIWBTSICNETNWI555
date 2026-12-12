@@ -1,0 +1,401 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local LocalPlayer = Players.LocalPlayer
+local isEnabled = false
+local savedParts = {}
+local extraBoxes = {}
+
+local oldGui = CoreGui:FindFirstChild("MobileHitboxGui")
+if oldGui then oldGui:Destroy() end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MobileHitboxGui"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local parentOk = pcall(function() screenGui.Parent = CoreGui end)
+if not parentOk then screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
+
+local miniBtn = Instance.new("TextButton")
+miniBtn.Name = "MiniIcon"
+miniBtn.Size = UDim2.fromOffset(46, 46)
+miniBtn.Position = UDim2.new(0.05, 0, 0.25, 0)
+miniBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 38)
+miniBtn.TextColor3 = Color3.fromRGB(130, 202, 250)
+miniBtn.Text = "HB"
+miniBtn.Font = Enum.Font.GothamBold
+miniBtn.TextSize = 15
+miniBtn.Visible = false
+miniBtn.Parent = screenGui
+
+local miniCorner = Instance.new("UICorner")
+miniCorner.CornerRadius = UDim.new(1, 0)
+miniCorner.Parent = miniBtn
+
+local miniStroke = Instance.new("UIStroke")
+miniStroke.Color = Color3.fromRGB(130, 202, 250)
+miniStroke.Thickness = 1.5
+miniStroke.Parent = miniBtn
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.fromOffset(236, 224)
+mainFrame.Position = UDim2.new(0.05, 0, 0.22, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 10)
+mainCorner.Parent = mainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(55, 60, 75)
+mainStroke.Thickness = 1
+mainStroke.Parent = mainFrame
+
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, 0, 0, 28)
+topBar.BackgroundColor3 = Color3.fromRGB(32, 35, 44)
+topBar.BorderSizePixel = 0
+topBar.Parent = mainFrame
+
+local topCorner = Instance.new("UICorner")
+topCorner.CornerRadius = UDim.new(0, 10)
+topCorner.Parent = topBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -34, 1, 0)
+titleLabel.Position = UDim2.fromOffset(10, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "HITBOX TOOL"
+titleLabel.TextColor3 = Color3.fromRGB(235, 240, 250)
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 12
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = topBar
+
+local minimizeBtn = Instance.new("TextButton")
+minimizeBtn.Size = UDim2.fromOffset(24, 22)
+minimizeBtn.Position = UDim2.new(1, -28, 0.5, -11)
+minimizeBtn.BackgroundColor3 = Color3.fromRGB(50, 55, 70)
+minimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+minimizeBtn.Text = "-"
+minimizeBtn.Font = Enum.Font.GothamBold
+minimizeBtn.TextSize = 16
+minimizeBtn.Parent = topBar
+
+local minBtnCorner = Instance.new("UICorner")
+minBtnCorner.CornerRadius = UDim.new(0, 6)
+minBtnCorner.Parent = minimizeBtn
+
+local function makeDraggable(dragHandle, targetFrame)
+	local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
+	local function updatePos(input)
+		local delta = input.Position - dragStart
+		targetFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+	dragHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging, dragStart, startPos, dragInput = true, input.Position, targetFrame.Position, input
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then dragging, dragInput = false, nil end
+			end)
+		end
+	end)
+	dragHandle.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and input == dragInput then updatePos(input) end
+	end)
+end
+
+makeDraggable(topBar, mainFrame)
+makeDraggable(miniBtn, miniBtn)
+
+local wasDragged = false
+miniBtn.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then wasDragged = false end
+end)
+miniBtn.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then wasDragged = true end
+end)
+minimizeBtn.MouseButton1Click:Connect(function()
+	miniBtn.Position = mainFrame.Position
+	mainFrame.Visible = false
+	miniBtn.Visible = true
+end)
+miniBtn.MouseButton1Click:Connect(function()
+	if not wasDragged then
+		mainFrame.Position = miniBtn.Position
+		miniBtn.Visible = false
+		mainFrame.Visible = true
+	end
+end)
+
+local contentFrame = Instance.new("Frame")
+contentFrame.Size = UDim2.new(1, -16, 1, -36)
+contentFrame.Position = UDim2.fromOffset(8, 32)
+contentFrame.BackgroundTransparency = 1
+contentFrame.Parent = mainFrame
+
+local transLabel = Instance.new("TextLabel")
+transLabel.Size = UDim2.new(0.62, 0, 0, 24)
+transLabel.BackgroundTransparency = 1
+transLabel.Text = "Transparent (0-100%):"
+transLabel.TextColor3 = Color3.fromRGB(205, 212, 225)
+transLabel.Font = Enum.Font.Gotham
+transLabel.TextSize = 11
+transLabel.TextXAlignment = Enum.TextXAlignment.Left
+transLabel.Parent = contentFrame
+
+local transBox = Instance.new("TextBox")
+transBox.Size = UDim2.new(0.36, 0, 0, 24)
+transBox.Position = UDim2.new(0.64, 0, 0, 0)
+transBox.BackgroundColor3 = Color3.fromRGB(34, 38, 48)
+transBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+transBox.Text = "50"
+transBox.PlaceholderText = "0-100"
+transBox.Font = Enum.Font.GothamBold
+transBox.TextSize = 12
+transBox.ClearTextOnFocus = false
+transBox.Parent = contentFrame
+Instance.new("UICorner", transBox).CornerRadius = UDim.new(0, 6)
+
+local sizeLabel = Instance.new("TextLabel")
+sizeLabel.Size = UDim2.new(0.62, 0, 0, 24)
+sizeLabel.Position = UDim2.fromOffset(0, 29)
+sizeLabel.BackgroundTransparency = 1
+sizeLabel.Text = "Hitbox Range (stud):"
+sizeLabel.TextColor3 = Color3.fromRGB(205, 212, 225)
+sizeLabel.Font = Enum.Font.Gotham
+sizeLabel.TextSize = 11
+sizeLabel.TextXAlignment = Enum.TextXAlignment.Left
+sizeLabel.Parent = contentFrame
+
+local sizeBox = Instance.new("TextBox")
+sizeBox.Size = UDim2.new(0.36, 0, 0, 24)
+sizeBox.Position = UDim2.new(0.64, 0, 0, 29)
+sizeBox.BackgroundColor3 = Color3.fromRGB(34, 38, 48)
+sizeBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+sizeBox.Text = "10"
+sizeBox.PlaceholderText = "Stud"
+sizeBox.Font = Enum.Font.GothamBold
+sizeBox.TextSize = 12
+sizeBox.ClearTextOnFocus = false
+sizeBox.Parent = contentFrame
+Instance.new("UICorner", sizeBox).CornerRadius = UDim.new(0, 6)
+
+local playersScroll = Instance.new("ScrollingFrame")
+playersScroll.Size = UDim2.new(1, 0, 0, 74)
+playersScroll.Position = UDim2.fromOffset(0, 58)
+playersScroll.BackgroundColor3 = Color3.fromRGB(17, 19, 24)
+playersScroll.BorderSizePixel = 0
+playersScroll.ScrollBarThickness = 3
+playersScroll.CanvasSize = UDim2.fromOffset(0, 0)
+playersScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+playersScroll.Parent = contentFrame
+Instance.new("UICorner", playersScroll).CornerRadius = UDim.new(0, 6)
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 4)
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Parent = playersScroll
+
+local listPadding = Instance.new("UIPadding")
+listPadding.PaddingTop, listPadding.PaddingBottom, listPadding.PaddingLeft, listPadding.PaddingRight = UDim.new(0, 4), UDim.new(0, 4), UDim.new(0, 4), UDim.new(0, 4)
+listPadding.Parent = playersScroll
+
+local function addPlayerInputRow(isFirst)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 24)
+	row.BackgroundTransparency = 1
+	row.LayoutOrder = #extraBoxes + 1
+	row.Parent = playersScroll
+
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(1, -28, 1, 0)
+	box.BackgroundColor3 = Color3.fromRGB(34, 38, 48)
+	box.TextColor3 = Color3.fromRGB(255, 255, 255)
+	box.PlaceholderText = isFirst and "Trong = Tat ca player..." or "Nhap ten player..."
+	box.PlaceholderColor3 = Color3.fromRGB(130, 138, 155)
+	box.Text = ""
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 11
+	box.ClearTextOnFocus = false
+	box.Parent = row
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 5)
+
+	local actionBtn = Instance.new("TextButton")
+	actionBtn.Size = UDim2.fromOffset(24, 24)
+	actionBtn.Position = UDim2.new(1, -24, 0, 0)
+	actionBtn.Font = Enum.Font.GothamBold
+	actionBtn.TextSize = 14
+	actionBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	actionBtn.Parent = row
+	Instance.new("UICorner", actionBtn).CornerRadius = UDim.new(0, 5)
+
+	if isFirst then
+		actionBtn.BackgroundColor3 = Color3.fromRGB(46, 125, 50)
+		actionBtn.Text = "+"
+		actionBtn.MouseButton1Click:Connect(function() addPlayerInputRow(false) end)
+	else
+		actionBtn.BackgroundColor3 = Color3.fromRGB(140, 45, 55)
+		actionBtn.Text = "x"
+		actionBtn.MouseButton1Click:Connect(function()
+			for i, item in ipairs(extraBoxes) do
+				if item == box then table.remove(extraBoxes, i) break end
+			end
+			row:Destroy()
+		end)
+	end
+	table.insert(extraBoxes, box)
+end
+
+addPlayerInputRow(true)
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, 0, 0, 34)
+toggleBtn.Position = UDim2.fromOffset(0, 140)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(42, 130, 88)
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.Text = "Mở"
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextSize = 14
+toggleBtn.Parent = contentFrame
+Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 8)
+local function trim(s)
+	return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function matchSingleQuery(queryRaw)
+	local q = trim(queryRaw):lower()
+	if q == "" then return nil end
+
+	local bestPlayer = nil
+	local bestExtraLen = math.huge
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer then
+			local uname = plr.Name:lower()
+			local dname = plr.DisplayName:lower()
+
+			if uname == q or dname == q then
+				return plr
+			end
+
+			local hitName = string.sub(uname, 1, #q) == q
+			local hitDisplay = string.sub(dname, 1, #q) == q
+
+			if hitName or hitDisplay then
+				local lenDiff = math.min(
+					hitName and (#uname - #q) or math.huge,
+					hitDisplay and (#dname - #q) or math.huge
+				)
+				if lenDiff < bestExtraLen then
+					bestExtraLen = lenDiff
+					bestPlayer = plr
+				end
+			end
+		end
+	end
+	return bestPlayer
+end
+
+local function getTargetPlayers()
+	local hasAnyText = false
+	local matchedSet = {}
+
+	for _, box in ipairs(extraBoxes) do
+		local txt = trim(box.Text)
+		if txt ~= "" then
+			hasAnyText = true
+			local plr = matchSingleQuery(txt)
+			if plr then matchedSet[plr] = true end
+		end
+	end
+
+	local targets = {}
+	if not hasAnyText then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer then table.insert(targets, plr) end
+		end
+	else
+		for plr in pairs(matchedSet) do table.insert(targets, plr) end
+	end
+	return targets
+end
+
+local function getRangeStuds()
+	local num = tonumber(sizeBox.Text)
+	if not num or num < 0 then return 0 end
+	return num
+end
+
+local function getPartTransparency()
+	local pct = tonumber(transBox.Text)
+	if not pct then return 0.5 end
+	pct = math.clamp(pct, 0, 100)
+	return 1 - (pct / 100)
+end
+
+local function restoreAllParts()
+	for part, info in pairs(savedParts) do
+		if part and part.Parent then
+			part.Size = info.Size
+			part.Transparency = info.Transparency
+		end
+	end
+	table.clear(savedParts)
+end
+
+local function applyHitboxFrame()
+	if not isEnabled then return end
+
+	local range = getRangeStuds()
+	local targetTransparency = getPartTransparency()
+	local targets = getTargetPlayers()
+	local activeParts = {}
+
+	for _, plr in ipairs(targets) do
+		local char = plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp and hrp:IsA("BasePart") then
+			if not savedParts[hrp] then
+				savedParts[hrp] = { Size = hrp.Size, Transparency = hrp.Transparency }
+			end
+			hrp.Size = Vector3.new(range, range, range)
+			hrp.Transparency = targetTransparency
+			hrp.CanCollide = false
+			activeParts[hrp] = true
+		end
+	end
+
+	for part, info in pairs(savedParts) do
+		if not activeParts[part] then
+			if part and part.Parent then
+				part.Size = info.Size
+				part.Transparency = info.Transparency
+			end
+			savedParts[part] = nil
+		end
+	end
+end
+
+toggleBtn.MouseButton1Click:Connect(function()
+	isEnabled = not isEnabled
+	if isEnabled then
+		toggleBtn.Text = "Tắt"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(185, 52, 62)
+	else
+		toggleBtn.Text = "Mở"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(42, 130, 88)
+		restoreAllParts()
+	end
+end)
+
+RunService.RenderStepped:Connect(applyHitboxFrame)
